@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a6bee1cb13c59b4b96d40b28e007ad2, type: 3}
+  m_Name: "\u638C\u5FC3\u96F7"
+  m_EditorClassIdentifier: 
+  skillName: "\u638C\u5FC3\u96F7"
+  description: "\u638C\u5FC3\u96F7"
+  icon: {fileID: 0}
+  skillType: 2
+  damageType: 1
+  element: 6
+  baseDamage: 200
+  damageMultiplier: 2.5
+  manaCost: 80
+  cooldown: 20
+  castTime: 0
+  range: 12
+  requiredRealm: 0
+  requiredLevel: 1
+  castEffectPrefab: {fileID: 0}
+  hitEffectPrefab: {fileID: 0}
+  castSound: {fileID: 0}

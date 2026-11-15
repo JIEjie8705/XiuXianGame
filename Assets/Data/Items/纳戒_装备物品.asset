@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ef72e587210e644aa9891dc98025891, type: 3}
+  m_Name: "\u7EB3\u6212_\u88C5\u5907\u7269\u54C1"
+  m_EditorClassIdentifier: 
+  itemName: "\u7EB3\u6212"
+  description: "\u4E00\u4EF6\u6212\u6307"
+  icon: {fileID: 0}
+  itemType: 1
+  maxStack: 1
+  consumableType: 0
+  restoreAmount: 50
+  effectDuration: 0
+  cultivationExpGain: 0
+  breakthroughBonus: 0
+  buyPrice: 480
+  sellPrice: 120
+  linkedEquipment: {fileID: 11400000, guid: bdeeec342517d5a47aec5711969a7da7, type: 2}

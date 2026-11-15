@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eda3eddfb03c6d84680fb7f97c3feb96, type: 3}
+  m_Name: "\u5E03\u978B"
+  m_EditorClassIdentifier: 
+  equipmentName: "\u5E03\u978B"
+  description: "\u4E00\u4EF6\u5E03\u978B"
+  icon: {fileID: 0}
+  slot: 3
+  rarity: 0
+  baseBonus:
+    maxHealth: 0
+    maxMana: 0
+    attack: 0
+    defense: 0
+    speed: 1.5
+    critRate: 0
+    critDamage: 0
+    cultivationSpeed: 0
+  requiredRealm: 0
+  requiredLevel: 1
+  sellPrice: 5

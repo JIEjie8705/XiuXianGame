@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fe0430734b23dd4a82a5e3328e0f5a9, type: 3}
+  m_Name: "\u5408\u4F53\u671F"
+  m_EditorClassIdentifier: 
+  realm: 7
+  realmName: "\u5408\u4F53\u671F"
+  description: "\u6CD5\u4F53\u5408\u4E00\uFF0C\u5706\u878D\u65E0\u788D"
+  requiredCultivationPoints: 160000
+  baseBreakthroughChance: 0.28
+  requiresTribulation: 1
+  realmBonus:
+    maxHealth: 11000
+    maxMana: 5200
+    attack: 2000
+    defense: 300
+    speed: 0
+    critRate: 0
+    critDamage: 0
+    cultivationSpeed: 1.6
+  stageExpMultiplier: 25000
+  unlockedSkills: 
+  unlockedAreas: 

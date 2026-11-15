@@ -1,0 +1,293 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2805235709763580347
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6741587647028673972}
+  - component: {fileID: 5507730774224305386}
+  - component: {fileID: 1618360478990122656}
+  - component: {fileID: 5474998402049894576}
+  - component: {fileID: 5683186341266740504}
+  - component: {fileID: 4951204979262816508}
+  - component: {fileID: 1450254263763855256}
+  - component: {fileID: 4959963714728931390}
+  - component: {fileID: 2719325448785707038}
+  - component: {fileID: 3120886564140024708}
+  m_Layer: 0
+  m_Name: Player
+  m_TagString: Player
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6741587647028673972
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &5507730774224305386
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!136 &1618360478990122656
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.5
+  m_Height: 2
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &5474998402049894576
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: cca5ae37cb2bb544384c2149b6657f7f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!54 &5683186341266740504
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  serializedVersion: 4
+  m_Mass: 1
+  m_Drag: 0
+  m_AngularDrag: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &4951204979262816508
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032c8b36c3fdf4341935076f1727bfa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  profile:
+    characterName: "\u65E0\u540D\u4FEE\u58EB"
+    characterClass: 0
+    level: 1
+    experience: 0
+    realmExp: 0
+    realm: 0
+    stage: 3
+    cultivationPoints: 0
+    maxHealth: 150
+    currentHealth: 150
+    maxMana: 80
+    currentMana: 80
+    attack: 30
+    defense: 8
+    speed: 6
+    critRate: 0.15
+    critDamage: 1.8
+    cultivationSpeed: 2
+    breakthroughChance: 0.5
+    spiritStones: 500
+    gold: 2000
+  equipmentBonus:
+    maxHealth: 0
+    maxMana: 0
+    attack: 0
+    defense: 0
+    speed: 0
+    critRate: 0
+    critDamage: 0
+    cultivationSpeed: 0
+  buffBonus:
+    maxHealth: 0
+    maxMana: 0
+    attack: 0
+    defense: 0
+    speed: 0
+    critRate: 0
+    critDamage: 0
+    cultivationSpeed: 0
+--- !u!114 &1450254263763855256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7914e5df2631d354fae2dfc774bdc4a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  moveSpeed: 5
+  rotationSpeed: 10
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 256
+--- !u!114 &4959963714728931390
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d45d8d3013dce24b974c380c753e881, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxSlots: 40
+  equippedItems:
+  - {fileID: 11400000, guid: ed8f3cc5c9ac37e47824ea1b734c8e95, type: 2}
+  - {fileID: 0}
+  - {fileID: 11400000, guid: ffa1fe50bbde0cd4ab66de889a3497d4, type: 2}
+  - {fileID: 11400000, guid: 327c86bb066eb6e46957c5e2d952f820, type: 2}
+  - {fileID: 11400000, guid: ffa3f9d0bca501a4dbc08047fed22130, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  inventory:
+  - itemData: {fileID: 11400000, guid: 69001d50f3d9cee47a6b187d90e9b72f, type: 2}
+    count: 5
+  - itemData: {fileID: 11400000, guid: 335f8526d8c21eb4ba490e191000e273, type: 2}
+    count: 5
+  - itemData: {fileID: 11400000, guid: cc52131aa052a8b40afdc53f54bd7568, type: 2}
+    count: 3
+  - itemData: {fileID: 11400000, guid: 820d9726f3fe7e24e8f5709654a7c81d, type: 2}
+    count: 1
+  - itemData: {fileID: 11400000, guid: f110ccbe9b26f094db2cba42f919a3e6, type: 2}
+    count: 1
+  - itemData: {fileID: 11400000, guid: 7b10c15030f828b45b0e175179095c38, type: 2}
+    count: 1
+  - itemData: {fileID: 11400000, guid: 7f463cdb953d080428bdad465764eb4f, type: 2}
+    count: 1
+--- !u!114 &2719325448785707038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d15410b540dbff46a64ae5bb736e36e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterStats: {fileID: 4951204979262816508}
+  isMeditating: 0
+  baseCultivationRate: 50
+  realmDataArray:
+  - {fileID: 11400000, guid: 7d19be26ed9f9f346a7eee7c40c4f75b, type: 2}
+  - {fileID: 11400000, guid: 2d06b00b71e79754caa1eabe74813a09, type: 2}
+  - {fileID: 11400000, guid: 9dc6c209166d8ee4bb788cbf1c444ee0, type: 2}
+  - {fileID: 11400000, guid: a7b4f7ced12e85145a78f69dead33ff4, type: 2}
+  - {fileID: 11400000, guid: 5c2f5c91802962a44b9086d8f5fd5055, type: 2}
+  - {fileID: 11400000, guid: 14a093589c4ef474abbe69366447cb62, type: 2}
+  - {fileID: 11400000, guid: 62823a82bc13440498584abf5e4831a6, type: 2}
+  - {fileID: 11400000, guid: c813a82a11132624ea5ba97c1266d175, type: 2}
+  - {fileID: 11400000, guid: 3f1d13399fab7af42bebf4fffb89b8ac, type: 2}
+  - {fileID: 11400000, guid: a1e136b4d39b312418c74ab387d36582, type: 2}
+  - {fileID: 11400000, guid: 95b33ce0841ee45498406ffdb5751b6a, type: 2}
+--- !u!114 &3120886564140024708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805235709763580347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7c4dd9db71ea6449b70e2c40fdb8c7f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  equippedSkills:
+  - {fileID: 11400000, guid: e774089b597928a45be1f1b3241ea19e, type: 2}
+  - {fileID: 11400000, guid: 563f83cc8c29a1248a2a585010a48f85, type: 2}
+  - {fileID: 11400000, guid: 4b07e52eed0eeed4aa00a182a5c11f74, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}

@@ -1,0 +1,6 @@
+﻿怪物ID,怪物名称,模型路径,贴图路径,血量,攻击,防御,击杀经验,掉落表ID,生成X,生成Y,生成Z,怪物类型,描述
+M001,妖狼,Models/Monsters/wolf.fbx,Art/Monsters/wolf,50,8,3,20,Drop_Wolf,-5,1,5,野兽,野外常见妖兽
+M002,岩傀,Models/Monsters/golem.fbx,Art/Monsters/golem,120,15,8,50,Drop_Ore,5,1,-3,矿石,矿洞岩石怪物
+M003,树妖,Models/Monsters/tree.fbx,Art/Monsters/tree,80,12,5,35,Drop_Forest,0,1,8,植物,森林精怪
+M004,冰蛟,Models/Monsters/ice_dragon.fbx,,200,25,12,100,Drop_Ice,-8,1,-5,龙类,寒潭冰属性怪物
+M005,炎魔,Models/Monsters/fire_demon.fbx,,300,35,15,150,Drop_Fire,8,1,5,恶魔,熔岩地穴火焰怪物
