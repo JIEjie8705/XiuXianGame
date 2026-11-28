@@ -12,8 +12,9 @@ namespace XiuXian.Character
     public class PlayerController : MonoBehaviour
     {
         [Header("移动设置")]
-        public float moveSpeed = 5f;
-        public float rotationSpeed = 10f;
+        // 默认值来自 战斗表_Combat.csv（场景里若序列化过会覆盖，改表后新建玩家才用新值）
+        public float moveSpeed = XiuXian.Core.CombatTable.Value("player_move_speed", 5f);
+        public float rotationSpeed = XiuXian.Core.CombatTable.Value("player_rotation_speed", 10f);
 
         [Header("地面检测")]
         public LayerMask groundLayer;
@@ -40,6 +41,10 @@ namespace XiuXian.Character
             rb.useGravity = true;
 
             moveTarget = transform.position;
+
+            // 移速/转身速度以 战斗表_Combat.csv 为唯一来源，预制体里序列化的旧值不再生效
+            moveSpeed = XiuXian.Core.CombatTable.Value("player_move_speed", moveSpeed);
+            rotationSpeed = XiuXian.Core.CombatTable.Value("player_rotation_speed", rotationSpeed);
         }
 
         private void Update()
@@ -50,8 +55,35 @@ namespace XiuXian.Character
 
             HandleInput();
             HandleMovement();
+            ApplyStanceLock();
             UpdateAnimator();
             CheckOutOfBounds();
+        }
+
+        // 待机/打坐时把水平位移锁死：否则怪物（同为动态刚体）走近时会把你顶得往后滑
+        private bool stanceLocked;
+
+        private void ApplyStanceLock()
+        {
+            var cult = GetComponent<XiuXian.Cultivation.CultivationSystem>();
+            bool hold = !isMoving || (cult != null && cult.isMeditating);
+            if (hold == stanceLocked) return;
+            stanceLocked = hold;
+            if (hold)
+            {
+                rb.constraints = RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ
+                                 | RigidbodyConstraints.FreezeRotation;
+                rb.velocity = new Vector3(0f, rb.velocity.y, 0f);   // 顺手清掉残余的推挤速度
+            }
+            else
+            {
+                rb.constraints = RigidbodyConstraints.FreezeRotation;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (rb != null) rb.constraints = RigidbodyConstraints.FreezeRotation;   // 别把锁留给下次启用
         }
 
         // 防掉出兜底：跌出地面（走出边缘/穿模）后自动传送回原点
@@ -59,6 +91,8 @@ namespace XiuXian.Character
         {
             if (transform.position.y > -15f) return;
 
+            rb.constraints = RigidbodyConstraints.FreezeRotation;   // 解锁水平，否则传送可能被刚体约束挡住
+            stanceLocked = false;
             transform.position = new Vector3(0f, 1f, 0f);
             rb.velocity = Vector3.zero;
             moveTarget = transform.position;
@@ -66,7 +100,7 @@ namespace XiuXian.Character
             isTargetMove = false;
             Debug.Log("[移动] 掉出世界边界，已传送回原点");
             if (XiuXian.UI.UIManager.Instance != null)
-                XiuXian.UI.UIManager.Instance.ShowNotification("掉出了边界，已回到原点");
+                XiuXian.UI.UIManager.Instance.ShowNotification(XiuXian.Core.TextTable.Get("SYS_OutOfBounds", "掉出了边界，已回到原点"));
         }
 
         // ============= 输入处理 =============
@@ -78,8 +112,9 @@ namespace XiuXian.Character
         private void HandleInput()
         {
             // WASD 键盘移动（优先级高于点击移动）：按住期间持续前进，松开立即停止
-            float h = Input.GetAxisRaw("Horizontal");
-            float v = Input.GetAxisRaw("Vertical");
+            // 按键来自 按键表_KeyBindings.csv 的 MoveUp/MoveDown/MoveLeft/MoveRight
+            float h = (XiuXian.Core.KeyBindings.Held("MoveRight") ? 1f : 0f) - (XiuXian.Core.KeyBindings.Held("MoveLeft") ? 1f : 0f);
+            float v = (XiuXian.Core.KeyBindings.Held("MoveUp") ? 1f : 0f) - (XiuXian.Core.KeyBindings.Held("MoveDown") ? 1f : 0f);
             usingAxis = h != 0 || v != 0;
             axisInput = usingAxis ? new Vector3(h, 0, v).normalized : Vector3.zero;
             if (usingAxis)
@@ -141,7 +176,16 @@ namespace XiuXian.Character
         {
             if (!isMoving) return;
 
-            float actualSpeed = moveSpeed + stats.FinalSpeed * 0.1f;
+            // 打坐入定时不能走动（否则"边跑边涨修为"，打坐就没有代价了）
+            var cult = GetComponent<XiuXian.Cultivation.CultivationSystem>();
+            if (cult != null && cult.isMeditating)
+            {
+                rb.velocity = new Vector3(0f, rb.velocity.y, 0f);
+                return;
+            }
+
+            // 属性速度 → 移速的换算系数来自 战斗表_Combat.csv
+            float actualSpeed = moveSpeed + stats.FinalSpeed * XiuXian.Core.CombatTable.Value("stat_speed_to_move", 0.1f);
             Vector3 direction;
 
             if (usingAxis)

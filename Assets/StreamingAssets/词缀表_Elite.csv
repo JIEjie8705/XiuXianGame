@@ -1,0 +1,6 @@
+id,name,type,value,weight,minLevel,desc,color
+E01,吸血,lifesteal,0.25,20,1,命中时回复造成伤害的25%,#FF7B7B
+E02,狂暴,rage,0.50,20,1,血量低于40%时攻击力提升50%,#FF453A
+E03,坚韧,tough,0.25,22,1,受到的伤害降低25%,#9A9AA5
+E04,疾行,haste,0.35,22,1,移动速度提升35%,#34C759
+E05,分裂,split,2,8,5,死亡时分裂出2只遁形小妖,#BF5AF2

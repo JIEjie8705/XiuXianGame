@@ -1,0 +1,5 @@
+ID,说明,值
+elite_chance,野外怪精英化概率,0.15
+elite_double_affix_chance,精英带双词缀概率,0.22
+equip_roll_min,装备随机浮动下限,0.9
+equip_roll_max,装备随机浮动上限,1.1

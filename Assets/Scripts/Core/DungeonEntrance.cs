@@ -32,7 +32,7 @@ namespace XiuXian.Core
                 return;
             }
             float dist = Vector3.Distance(transform.position, player.position);
-            if (dist < 3f && Input.GetKeyDown(KeyCode.R))
+            if (dist < XiuXian.Core.InteractTable.Dist("dungeon_gate", 3f) && XiuXian.Core.KeyBindings.Down("Transfer"))
             {
                 EnterDungeon();
             }
@@ -42,7 +42,7 @@ namespace XiuXian.Core
         {
             if (player == null) return;
             float dist = Vector3.Distance(transform.position, player.position);
-            if (dist > 3f) return;
+            if (dist > XiuXian.Core.InteractTable.Dist("dungeon_gate", 3f)) return;
             var cam = UnityEngine.Camera.main;
             if (cam == null) return;
             var pos = cam.WorldToScreenPoint(transform.position);
@@ -76,7 +76,7 @@ namespace XiuXian.Core
                 go.name = $"{dungeonName}_小怪{i+1}";
                 var rend = go.GetComponent<Renderer>();
                 rend.sharedMaterial = new Material(Shader.Find("Standard"));
-                rend.sharedMaterial.color = new Color(0.8f, 0.2f, 0.2f);
+                rend.sharedMaterial.color = XiuXian.Core.UITheme.C("pal.fx_red");
             }
             // Boss：用CSV配置的名字
             var boss = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -85,7 +85,7 @@ namespace XiuXian.Core
             boss.name = $"{dungeonName}_{bossName}";
             var brend = boss.GetComponent<Renderer>();
             brend.sharedMaterial = new Material(Shader.Find("Standard"));
-            brend.sharedMaterial.color = new Color(0.5f, 0.1f, 0.5f);
+            brend.sharedMaterial.color = XiuXian.Core.UITheme.C("ui.c181");
             Debug.Log($"[副本] 刷了{mobCount}只小怪+1个{bossName}");
         }
     }

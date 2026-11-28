@@ -1,0 +1,232 @@
+ID,名称,R,G,B,A,出现次数,使用位置
+pal.gold,gold,1,0.87,0.5,1,8,TutorialSystem.cs CraftStation.cs CraftSystem.cs DungeonSystem.cs
+pal.gold_soft,gold_soft,1,0.86,0.5,1,7,CombatStatsPanel.cs AchievementPanel.cs MainMenuUI.cs SettingsPanel.cs
+pal.text_main,text_main,0.93,0.91,0.83,1,5,CraftSystem.cs DungeonSystem.cs QuestSystem.cs InventoryPanel.cs
+pal.text_title,text_title,1,0.9,0.6,1,4,CraftSystem.cs ElderNPC.cs MainMenuUI.cs SettingsPanel.cs
+pal.fx_damage,fx_damage,1,0.85,0.3,1,4,BossAI.cs MonsterAI.cs TideSystem.cs AchievementSystem.cs
+pal.btn_highlight,btn_highlight,0.8,0.8,0.8,1,4,DungeonSystem.cs QuestSystem.cs UIManager.cs
+pal.btn_bg,btn_bg,0.16,0.2,0.3,1,4,TutorialSystem.cs AchievementPanel.cs SettingsPanel.cs UIManager.cs
+pal.text_soft,text_soft,0.8,0.8,0.9,1,3,MainMenuUI.cs SettingsPanel.cs UIManager.cs
+pal.text_sub,text_sub,0.8,0.85,0.9,1,3,Minimap.cs UIManager.cs
+pal.danger_soft,danger_soft,0.75,0.25,0.22,1,3,DungeonData.cs DungeonSystem.cs
+pal.gold_light,gold_light,1,0.85,0.45,1,3,MeridianSystem.cs QuestSystem.cs UIManager.cs
+pal.bg_deep,bg_deep,0.03,0.045,0.075,1,3,MainMenuUI.cs
+pal.fx_red,fx_red,0.8,0.2,0.2,1,3,AreaTeleport.cs DungeonEntrance.cs GameManager.cs
+pal.row_bg,row_bg,0.10,0.12,0.16,1,3,CraftSystem.cs DungeonSystem.cs QuestSystem.cs
+pal.panel_bg,panel_bg,0.045,0.055,0.075,0.985,3,CraftSystem.cs DungeonSystem.cs QuestSystem.cs
+pal.panel_warm,panel_warm,0.2,0.16,0.16,1,3,CraftSystem.cs
+ui.c017,ui.c017,0.62,0.72,0.86,1,2,TutorialSystem.cs MainMenuUI.cs
+pal.fx_blue,fx_blue,0.35,0.65,0.95,1,2,ElementSystem.cs MainMenuUI.cs
+pal.panel_teal,panel_teal,0.16,0.3,0.34,1,2,CraftSystem.cs MeridianSystem.cs
+ui.c020,ui.c020,1,0.45,0.2,1,2,ElementSystem.cs MainMenuUI.cs
+pal.fx_ice,fx_ice,0.6,0.85,1,1,2,ElementSystem.cs SubMapSystem.cs
+pal.text_bright,text_bright,0.85,0.88,0.92,1,2,MeridianSystem.cs UIManager.cs
+ui.c023,ui.c023,0.75,0.5,1,1,2,LootDrop.cs UIManager.cs
+ui.c024,ui.c024,0,0,0,0.6,2,UIManager.cs
+ui.c025,ui.c025,1,0.55,0.2,1,2,UIManager.cs SubMapSystem.cs
+ui.c026,ui.c026,0.6,1,0.65,1,2,UIManager.cs
+ui.c027,ui.c027,1.3,1.3,1.3,1,2,UIManager.cs
+ui.c028,ui.c028,0.75,0.78,0.84,1,2,UIManager.cs
+ui.c029,ui.c029,0.3,0.5,0.3,1,2,AreaTeleport.cs NewMapGenerator.cs
+pal.fx_green,fx_green,0.4,0.85,0.35,1,2,ElementSystem.cs MainMenuUI.cs
+ui.c031,ui.c031,0.7,0.9,1,1,2,CraftSystem.cs SubMapSystem.cs
+ui.c032,ui.c032,0.66,0.70,0.78,1,2,UIManager.cs
+ui.c033,ui.c033,0.08,0.09,0.12,0.98,2,CraftStation.cs InventoryPanel.cs
+ui.c034,ui.c034,0.85,0.9,1,1,2,TutorialSystem.cs MainMenuUI.cs
+ui.c035,ui.c035,0.92,0.85,0.4,1,2,ElementSystem.cs MainMenuUI.cs
+ui.c036,ui.c036,0.7,0.55,0.3,1,2,ElementSystem.cs MainMenuUI.cs
+ui.c037,ui.c037,0.05,0.06,0.09,0.72,2,BuffSystem.cs QuestSystem.cs
+ui.c038,ui.c038,1,0.9,0.5,1,2,SkillManager.cs GMPanel.cs
+ui.c039,ui.c039,0.6,0.65,0.75,1,2,SkillManager.cs UIManager.cs
+pal.text_dim,text_dim,0.55,0.55,0.6,1,2,DungeonSystem.cs QuestSystem.cs
+ui.c041,ui.c041,0.5,0.9,0.55,1,2,DungeonSystem.cs QuestSystem.cs
+ui.c042,ui.c042,0.6,0.9,1,1,2,SkillManager.cs AchievementSystem.cs
+ui.c043,ui.c043,0.5,0.5,0.5,0,2,DungeonSystem.cs SubMapSystem.cs
+ui.c044,ui.c044,0.45,0.65,1,1,2,SkillManager.cs UIManager.cs
+ui.c045,ui.c045,0.06,0.07,0.11,0.99,2,MainMenuUI.cs
+pal.btn_highlight_strong,btn_highlight_strong,1.25,1.25,1.25,1,2,DungeonSystem.cs QuestSystem.cs
+pal.fx_pink,fx_pink,0.85,0.15,0.45,1,2,DungeonSystem.cs
+ui.c048,ui.c048,1,0.35,0.3,1,2,CharacterStats.cs CultivationFx.cs
+pal.text_lav,text_lav,0.7,0.74,0.85,1,2,AchievementPanel.cs
+ui.c050,ui.c050,0.88,0.92,1,1,2,CombatStatsPanel.cs AchievementPanel.cs
+ui.c051,ui.c051,0.6,0.66,0.78,1,2,CombatStatsPanel.cs AchievementPanel.cs
+ui.c052,ui.c052,0,0,0,0.72,1,MainMenuUI.cs
+ui.c053,ui.c053,0.15,0.15,0.2,0.9,1,UIManager.cs
+ui.c054,ui.c054,0.6,0.68,0.82,1,1,MainMenuUI.cs
+ui.c055,ui.c055,0,0,0,0.8,1,UIManager.cs
+ui.c056,ui.c056,0.1,0.13,0.2,1,1,MainMenuUI.cs
+ui.c057,ui.c057,0.55,0.65,0.8,1,1,MainMenuUI.cs
+ui.c058,ui.c058,0.55,0.42,0.18,0.5,1,MainMenuUI.cs
+ui.c059,ui.c059,0.5,0.56,0.66,1,1,MainMenuUI.cs
+ui.c060,ui.c060,0.35,0.28,0.12,0.35,1,MainMenuUI.cs
+ui.c061,ui.c061,0.4,0.48,0.62,1,1,MainMenuUI.cs
+ui.c062,ui.c062,0.95,0.15,0.15,1,1,TargetHpBarUI.cs
+ui.c063,ui.c063,1,0.95,0.6,1,1,TargetHpBarUI.cs
+ui.c064,ui.c064,0.45,0.5,0.6,1,1,MainMenuUI.cs
+ui.c065,ui.c065,1.35,1.25,1.05,1,1,MainMenuUI.cs
+ui.c066,ui.c066,1,1,1,0.6,1,UIManager.cs
+ui.c067,ui.c067,0.5,0.6,0.7,1,1,Minimap.cs
+ui.c068,ui.c068,1,1,1,1,1,MainMenuUI.cs
+ui.c069,ui.c069,0.14,0.18,0.28,0.96,1,MainMenuUI.cs
+ui.c070,ui.c070,0.9,0.93,1,1,1,MainMenuUI.cs
+ui.c071,ui.c071,0,0,0,0.78,1,MainMenuUI.cs
+ui.c072,ui.c072,0.35,0.05,0.05,1,1,TargetHpBarUI.cs
+ui.c073,ui.c073,0.3,1,0.4,1,1,Minimap.cs
+ui.c074,ui.c074,1,0.2,0.2,1,1,Minimap.cs
+ui.c075,ui.c075,0,0,0,0.65,1,SettingsPanel.cs
+ui.c076,ui.c076,0.06,0.07,0.11,0.98,1,SettingsPanel.cs
+ui.c077,ui.c077,0.82,0.88,1,1,1,SettingsPanel.cs
+ui.c078,ui.c078,1.25,1.25,1.4,1,1,SettingsPanel.cs
+ui.c079,ui.c079,0.05,0.05,0.08,0.92,1,TargetHpBarUI.cs
+ui.c080,ui.c080,0.1,0.12,0.15,0.8,1,Minimap.cs
+ui.c081,ui.c081,0.15,0.2,0.3,1,1,Minimap.cs
+ui.c082,ui.c082,0.93,0.95,1,1,1,MainMenuUI.cs
+ui.c083,ui.c083,0.10,0.12,0.16,0.95,1,UIManager.cs
+ui.c084,ui.c084,0.08,0.09,0.13,1,1,UIManager.cs
+ui.c085,ui.c085,0.078,0.09,0.118,1,1,UIManager.cs
+ui.c086,ui.c086,0.55,0.9,0.55,1,1,UIManager.cs
+ui.c087,ui.c087,0.72,0.58,0.28,1,1,UIManager.cs
+ui.c088,ui.c088,0.043,0.051,0.067,0.985,1,UIManager.cs
+ui.c089,ui.c089,0.086,0.071,0.043,1,1,UIManager.cs
+ui.c090,ui.c090,0.55,0.16,0.14,1,1,UIManager.cs
+ui.c091,ui.c091,1,0.55,0.3,1,1,UIManager.cs
+ui.c092,ui.c092,1,0.45,0.4,1,1,UIManager.cs
+ui.c093,ui.c093,0.55,0.9,0.95,1,1,UIManager.cs
+ui.c094,ui.c094,0.75,0.6,1,1,1,UIManager.cs
+ui.c095,ui.c095,0.62,0.66,0.74,1,1,UIManager.cs
+ui.c096,ui.c096,0.85,0.72,0.35,0.9,1,UIManager.cs
+ui.c097,ui.c097,0.08,0.08,0.08,0.85,1,WorldHpBar.cs
+ui.c098,ui.c098,0.5,0.5,0.55,1,1,GatheringNode.cs
+ui.c099,ui.c099,0.3,0.7,0.3,1,1,GatheringNode.cs
+ui.c100,ui.c100,0.55,0.35,0.15,1,1,GatheringNode.cs
+ui.c101,ui.c101,0.62,0.78,0.9,1,1,SubMapSystem.cs
+ui.c102,ui.c102,0.45,0.7,0.95,1,1,SubMapSystem.cs
+ui.c103,ui.c103,0.35,0.75,1,1,1,SubMapSystem.cs
+ui.c104,ui.c104,0.45,0.2,0.14,1,1,SubMapSystem.cs
+ui.c105,ui.c105,0.95,0.42,0.15,1,1,SubMapSystem.cs
+ui.c106,ui.c106,1,0.5,0.2,1,1,SubMapSystem.cs
+ui.c107,ui.c107,0.78,0.8,0.85,1,1,UIManager.cs
+ui.c108,ui.c108,0.7,0.85,1,1,1,UIManager.cs
+ui.c109,ui.c109,0.06,0.07,0.11,0.97,1,UIManager.cs
+ui.c110,ui.c110,0.14,0.14,0.18,0.9,1,UIManager.cs
+ui.c111,ui.c111,0.15,0.17,0.25,1,1,UIManager.cs
+ui.c112,ui.c112,0.1,0.11,0.15,1,1,UIManager.cs
+ui.c113,ui.c113,0.2,0.7,0.3,1,1,UIManager.cs
+ui.c114,ui.c114,0.1,0.11,0.16,0.9,1,UIManager.cs
+ui.c115,ui.c115,0.3,0.5,0.8,0.95,1,UIManager.cs
+ui.c116,ui.c116,0.12,0.14,0.2,0.9,1,UIManager.cs
+ui.c117,ui.c117,0.65,0.85,1,1,1,UIManager.cs
+ui.c118,ui.c118,1,0.85,0.4,1,1,UIManager.cs
+ui.c119,ui.c119,0.55,0.35,0.35,1,1,UIManager.cs
+ui.c120,ui.c120,0.5,0.4,0.4,1,1,UIManager.cs
+ui.c121,ui.c121,1.3,1.3,1.4,1,1,UIManager.cs
+ui.c122,ui.c122,0.13,0.11,0.09,0.95,1,UIManager.cs
+ui.c123,ui.c123,0,0,0,0.85,1,UIManager.cs
+ui.c124,ui.c124,1,1,1,0.35,1,UIManager.cs
+ui.c125,ui.c125,1,1,1,0.02,1,UIManager.cs
+ui.c126,ui.c126,0,0,0,0.6,1,UIManager.cs
+ui.c127,ui.c127,0.2,0.28,0.22,0.95,1,UIManager.cs
+ui.c128,ui.c128,0.3,0.26,0.18,0.95,1,UIManager.cs
+ui.c129,ui.c129,0.2,0.2,0.25,0.95,1,UIManager.cs
+ui.c130,ui.c130,0,0,0,0,1,UIManager.cs
+ui.c131,ui.c131,0.55,0.2,0.2,0.95,1,UIManager.cs
+ui.c132,ui.c132,0.22,0.26,0.35,0.95,1,UIManager.cs
+ui.c133,ui.c133,0.4,0.75,1,1,1,UIManager.cs
+ui.c134,ui.c134,0.3,0.4,0.55,1,1,InventoryPanel.cs
+ui.c135,ui.c135,0.35,0.55,0.75,1,1,DungeonSystem.cs
+ui.c136,ui.c136,0.03,0.04,0.06,1,1,InventoryPanel.cs
+ui.c137,ui.c137,0.18,0.22,0.33,0.95,1,CombatStatsPanel.cs
+ui.c138,ui.c138,1,0.4,0.2,1,1,DamagePopup.cs
+ui.c139,ui.c139,0.7,0.6,1,1,1,ElementSystem.cs
+ui.c140,ui.c140,0.65,0.9,0.85,1,1,ElementSystem.cs
+ui.c141,ui.c141,0.9,0.85,0.45,1,1,LootDrop.cs
+ui.c142,ui.c142,0.4,0.95,0.5,1,1,LootDrop.cs
+ui.c143,ui.c143,0.45,0.75,1,1,1,LootDrop.cs
+ui.c144,ui.c144,0.95,0.85,0.35,1,1,LootDrop.cs
+ui.c145,ui.c145,0.95,0.9,0.45,1,1,LootDrop.cs
+ui.c146,ui.c146,0.75,0.2,0.25,1,1,TideSystem.cs
+ui.c147,ui.c147,0.85,0.2,0.25,1,1,TideSystem.cs
+ui.c148,ui.c148,1,0.9,0.4,1,1,TideSystem.cs
+ui.c149,ui.c149,0.45,0.5,0.85,1,1,TideSystem.cs
+ui.c150,ui.c150,0.02,0.03,0.10,0,1,TideSystem.cs
+ui.c151,ui.c151,0.05,0.03,0.06,0,1,TideSystem.cs
+ui.c152,ui.c152,1,0.82,0.5,1,1,TideSystem.cs
+ui.c153,ui.c153,0.95,0.95,1,1,1,TideSystem.cs
+ui.c154,ui.c154,0.45,0.55,0.95,1,1,TowerSystem.cs
+ui.c155,ui.c155,0.5,0.6,1,1,1,TowerSystem.cs
+ui.c156,ui.c156,0.05,0.06,0.1,0.92,1,CombatStatsPanel.cs
+ui.c157,ui.c157,0.9,0.35,0.2,1,1,BossPhaseController.cs
+ui.c158,ui.c158,1,0.5,0.2,0.8,1,BossPhaseController.cs
+ui.c159,ui.c159,1,0.45,0.35,1,1,BossPhaseController.cs
+ui.c160,ui.c160,0.65,0.95,0.75,1,1,BuffSystem.cs
+ui.c161,ui.c161,1,0.12,0.08,1,1,BossAI.cs
+ui.c162,ui.c162,0.8,0.55,0.25,1,1,BossAI.cs
+ui.c163,ui.c163,1,0.55,0.1,1,1,CharacterStats.cs
+ui.c164,ui.c164,1,0.4,0.45,1,1,EliteAffix.cs
+ui.c165,ui.c165,0.62,0.32,0.92,1,1,EliteAffix.cs
+ui.c166,ui.c166,0.75,0.4,1,1,1,EliteAffix.cs
+ui.c167,ui.c167,0.35,0.22,0.02,1,1,EliteAffix.cs
+ui.c168,ui.c168,1,0.78,0.3,1,1,EliteAffix.cs
+ui.c169,ui.c169,0.5,0.2,0.8,1,1,AreaTeleport.cs
+ui.c170,ui.c170,1,0.82,0.35,1,1,EliteAffix.cs
+ui.c171,ui.c171,0.45,1,0.75,1,1,MonsterAI.cs
+ui.c172,ui.c172,0.4,1,0.55,1,1,MonsterAI.cs
+ui.c173,ui.c173,0.7,0.75,0.85,1,1,SkillManager.cs
+ui.c174,ui.c174,1,0.6,0.3,1,1,SkillManager.cs
+ui.c175,ui.c175,0.4,1,0.5,1,1,SkillManager.cs
+ui.c176,ui.c176,0.6,0.8,1,1,1,SkillManager.cs
+ui.c177,ui.c177,1,0.9,0.3,1,1,SkillManager.cs
+ui.c178,ui.c178,0.8,0.6,1,1,1,SkillManager.cs
+ui.c179,ui.c179,0.5,0.9,1,1,1,SkillManager.cs
+ui.c180,ui.c180,1,0.25,0.2,1,1,MonsterAI.cs
+ui.c181,ui.c181,0.5,0.1,0.5,1,1,DungeonEntrance.cs
+ui.c182,ui.c182,0.2,0.5,1,1,1,GameManager.cs
+ui.c183,ui.c183,0.9,0.8,0.2,1,1,GameManager.cs
+ui.c184,ui.c184,0.55,0.9,0.65,1,1,MeridianSystem.cs
+ui.c185,ui.c185,1,0.55,0.5,1,1,MeridianSystem.cs
+ui.c186,ui.c186,0.65,0.7,0.78,1,1,MeridianSystem.cs
+ui.c187,ui.c187,0.72,0.76,0.84,1,1,MeridianSystem.cs
+ui.c188,ui.c188,0.18,0.3,0.24,1,1,MeridianSystem.cs
+ui.c189,ui.c189,0.2,0.18,0.2,1,1,MeridianSystem.cs
+ui.c190,ui.c190,0.6,0.2,1,1,1,EquipmentData.cs
+ui.c191,ui.c191,1,0.8,0,1,1,EquipmentData.cs
+ui.c192,ui.c192,0.95,0.9,0.6,1,1,SubMapSystem.cs
+ui.c193,ui.c193,0.12,0.24,0.18,1,1,MeridianSystem.cs
+ui.c194,ui.c194,0.55,0.2,0.85,1,1,DungeonSystem.cs
+ui.c195,ui.c195,0.1,0.4,0.5,1,1,DungeonSystem.cs
+ui.c196,ui.c196,0.55,0.9,1,1,1,DungeonSystem.cs
+ui.c197,ui.c197,0.22,0.20,0.26,1,1,DungeonSystem.cs
+ui.c198,ui.c198,0.20,0.24,0.32,1,1,QuestSystem.cs
+ui.c199,ui.c199,0.5,0.45,0.45,1,1,QuestSystem.cs
+ui.c200,ui.c200,0.05,0.06,0.1,0.95,1,AchievementPanel.cs
+pal.bag_panel_bg,bag_panel_bg,0.05,0.06,0.09,0.95,1,InventoryPanel.cs
+ui.c202,ui.c202,0.14,0.16,0.20,1,1,InventoryPanel.cs
+pal.cell_hover,cell_hover,0.22,0.25,0.32,1,1,InventoryPanel.cs
+ui.c204,ui.c204,0.25,0.75,0.85,1,1,DungeonSystem.cs
+ui.c205,ui.c205,0.18,0.22,0.30,1,1,InventoryPanel.cs
+ui.c206,ui.c206,0.13,0.16,0.2,1,1,MeridianSystem.cs
+ui.c207,ui.c207,1,0.92,0.55,1,1,CultivationFx.cs
+ui.c208,ui.c208,0.5,0.3,0.2,1,1,NewMapGenerator.cs
+ui.c209,ui.c209,0.05,0.07,0.11,0.92,1,TutorialSystem.cs
+ui.c210,ui.c210,0.9,0.94,1,1,1,TutorialSystem.cs
+ui.c211,ui.c211,0.15,0.2,0.15,1,1,CraftStation.cs
+ui.c212,ui.c212,0.15,0.15,0.15,1,1,CraftStation.cs
+ui.c213,ui.c213,0.6,0.9,0.65,1,1,CraftSystem.cs
+ui.c214,ui.c214,0.9,0.5,0.45,1,1,CraftSystem.cs
+ui.c215,ui.c215,0.25,0.7,0.85,1,1,CraftSystem.cs
+ui.c216,ui.c216,0.85,0.5,0.2,1,1,CraftSystem.cs
+ui.c217,ui.c217,0.07,0.09,0.12,0.96,1,MeridianSystem.cs
+ui.c218,ui.c218,0.14,0.18,0.2,1,1,CraftSystem.cs
+ui.c219,ui.c219,0.16,0.14,0.22,1,1,CraftSystem.cs
+ui.c220,ui.c220,0.25,0.35,0.5,1,1,CraftSystem.cs
+ui.c221,ui.c221,0.02,0.02,0.06,0,1,CultivationFx.cs
+ui.c222,ui.c222,1,0.97,0.85,0,1,CultivationFx.cs
+ui.c223,ui.c223,1,0.88,0.45,1,1,CultivationFx.cs
+ui.c224,ui.c224,1.4,1.05,0.35,1,1,CultivationFx.cs
+ui.c225,ui.c225,0.85,0.92,1,1,1,CultivationFx.cs
+ui.c226,ui.c226,1,0.86,0.4,1,1,CultivationFx.cs
+ui.c227,ui.c227,0.9,0.25,0.2,1,1,CultivationFx.cs
+ui.c228,ui.c228,0.18,0.3,0.22,1,1,CraftSystem.cs
+ui.c229,ui.c229,0.55,0.66,0.85,1,1,WeatherSystem.cs
+world.anchor_base,场景占位底座,0.30,0.34,0.28,1,1,SceneAnchors.cs
+world.anchor_frame,场景占位角桩,0.62,0.66,0.60,1,1,SceneAnchors.cs

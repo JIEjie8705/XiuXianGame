@@ -18,18 +18,24 @@ namespace XiuXian.Character
         [Header("Buff加成（临时效果）")]
         public AttributeBonus buffBonus;
 
-        // ====== 计算后的最终属性（只读） ======
-        public float FinalMaxHealth => profile.maxHealth + equipmentBonus.maxHealth + buffBonus.maxHealth;
-        public float FinalMaxMana => profile.maxMana + equipmentBonus.maxMana + buffBonus.maxMana;
-        public float FinalAttack => profile.attack + equipmentBonus.attack + buffBonus.attack;
-        public float FinalDefense => profile.defense + equipmentBonus.defense + buffBonus.defense;
-        public float FinalSpeed => profile.speed + equipmentBonus.speed + buffBonus.speed;
-        public float FinalCritRate => Mathf.Clamp01(profile.critRate + equipmentBonus.critRate + buffBonus.critRate);
-        public float FinalCritDamage => profile.critDamage + equipmentBonus.critDamage + buffBonus.critDamage;
+        [Header("图鉴加成（集齐图鉴永久生效，由 AchievementSystem 写入）")]
+        public AttributeBonus codexBonus;
 
-        /// <summary>修炼速度倍率：基础值 + 装备/Buff 加成（悟道丹等临时加成走这里）。</summary>
-        public float FinalCultivationSpeed => Mathf.Max(0.1f,
-            profile.cultivationSpeed + equipmentBonus.cultivationSpeed + buffBonus.cultivationSpeed);
+        [Header("经脉加成（打通穴位永久生效，由 MeridianSystem 写入）")]
+        public AttributeBonus meridianBonus;
+
+        // ====== 计算后的最终属性（只读） ======
+        public float FinalMaxHealth => profile.maxHealth + equipmentBonus.maxHealth + buffBonus.maxHealth + codexBonus.maxHealth + meridianBonus.maxHealth;
+        public float FinalMaxMana => profile.maxMana + equipmentBonus.maxMana + buffBonus.maxMana + codexBonus.maxMana + meridianBonus.maxMana;
+        public float FinalAttack => profile.attack + equipmentBonus.attack + buffBonus.attack + codexBonus.attack + meridianBonus.attack;
+        public float FinalDefense => profile.defense + equipmentBonus.defense + buffBonus.defense + codexBonus.defense + meridianBonus.defense;
+        public float FinalSpeed => profile.speed + equipmentBonus.speed + buffBonus.speed + codexBonus.speed + meridianBonus.speed;
+        public float FinalCritRate => Mathf.Clamp01(profile.critRate + equipmentBonus.critRate + buffBonus.critRate + codexBonus.critRate + meridianBonus.critRate);
+        public float FinalCritDamage => profile.critDamage + equipmentBonus.critDamage + buffBonus.critDamage + codexBonus.critDamage + meridianBonus.critDamage;
+
+        /// <summary>修炼速度倍率：基础值 + 装备/Buff/图鉴/经脉加成（悟道丹等临时加成走这里）。下限来自 成长表_Growth.csv。</summary>
+        public float FinalCultivationSpeed => Mathf.Max(XiuXian.Core.GrowthTable.Value("cultivation_speed_min", 0.1f),
+            profile.cultivationSpeed + equipmentBonus.cultivationSpeed + buffBonus.cultivationSpeed + codexBonus.cultivationSpeed + meridianBonus.cultivationSpeed);
 
         // 事件系统，供 UI 监听
         public System.Action OnHealthChanged;
@@ -48,6 +54,9 @@ namespace XiuXian.Character
             // 旧存档兼容：realmExp 为新增字段，缺失时用历史总经验迁移
             if (profile.realmExp <= 0 && profile.experience > 0)
                 profile.realmExp = profile.experience;
+            // 进游戏直接回满血量和蓝量，避免读档残留导致不满血
+            profile.currentHealth = FinalMaxHealth;
+            profile.currentMana = FinalMaxMana;
             // 不主动改 level，等读档完成后由突破逻辑处理同步
         }
 
@@ -70,6 +79,9 @@ namespace XiuXian.Character
             if (r != null && r.material != null) { originalColor = r.material.color; colorCached = true; }
         }
 
+        /// <summary>自身五行属性（被攻击时决定相克关系），由角色表/怪物工厂设置</summary>
+        public XiuXian.Data.Element element = XiuXian.Data.Element.None;
+
         public void TakeDamage(float damage)
         {
             TakeDamage(damage, false);
@@ -80,10 +92,47 @@ namespace XiuXian.Character
         /// </summary>
         public void TakeDamage(float damage, bool isCritical)
         {
-            float actualDamage = Mathf.Max(1, damage - FinalDefense * 0.5f);
+            TakeDamage(damage, isCritical, XiuXian.Data.Element.None);
+        }
+
+        /// <summary>
+        /// 受伤扣血（带攻击方元素，内部结算五行相克倍率）
+        /// </summary>
+        public void TakeDamage(float damage, bool isCritical, XiuXian.Data.Element attackElement)
+        {
+            // 五行相克：金克木木克土土克水水克火火克金
+            float elemMul = XiuXian.Combat.ElementSystem.GetMultiplier(attackElement, element);
+            // 减伤系数与伤害下限来自 战斗表_Combat.csv
+            float defRate = XiuXian.Core.CombatTable.Value("def_mitigation", 0.1f);
+            float minDmg = XiuXian.Core.CombatTable.Value("min_damage", 5f);
+            float actualDamage = Mathf.Max(minDmg, (damage - FinalDefense * defRate) * elemMul);
+
+            // 精英词缀·坚韧：受到的伤害按词缀数值减免
+            var elite = GetComponent<EliteAffix>();
+            if (elite != null) actualDamage *= elite.DamageTakenMul;
+
             profile.currentHealth = Mathf.Max(0, profile.currentHealth - actualDamage);
 
+            // 打坐中被攻击 → 入定被打断（避免"边挨打边涨修为"）
+            if (CompareTag("Player"))
+            {
+                var cult = GetComponent<XiuXian.Cultivation.CultivationSystem>();
+                if (cult != null && cult.isMeditating) cult.InterruptMeditation();
+            }
+
             ShowDamageFeedback(actualDamage, isCritical);
+
+            // 克制/抵抗飘字：让玩家看得见五行起作用了
+            if (Application.isPlaying && elemMul > 1.01f)
+            {
+                string hint = XiuXian.Combat.ElementSystem.GetHint(elemMul);
+                if (!string.IsNullOrEmpty(hint))
+                {
+                    Vector3 p = transform.position + Vector3.up * 2.3f;
+                    XiuXian.UI.FloatingTextManager.Spawn(p, $"{hint} ×{elemMul:0.0}",
+                        XiuXian.Combat.ElementSystem.GetColor(attackElement), 24f);
+                }
+            }
 
             OnHealthChanged?.Invoke();
 
@@ -95,7 +144,7 @@ namespace XiuXian.Character
                     profile.currentHealth = Mathf.Max(1f, FinalMaxHealth * 0.15f);
                     heartMirrorTimer = 60f;
                     OnHealthChanged?.Invoke();
-                    XiuXian.UI.UIManager.Instance?.ShowNotification("护心镜一震，挡下致命一击！（+15%血）");
+                    XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Get("STAT_DeathBlocker", "护心镜一震，挡下致命一击！（+15%血）"));
                     return;
                 }
                 OnDeath();
@@ -126,12 +175,15 @@ namespace XiuXian.Character
                         + new Vector3(Random.Range(-0.35f, 0.35f), 0f, Random.Range(-0.35f, 0.35f));
 
             if (isCritical)
-                XiuXian.UI.FloatingTextManager.Spawn(pos, $"暴击 {actualDamage:F0}!", new Color(1f, 0.55f, 0.1f), 34f);
+                XiuXian.UI.FloatingTextManager.Spawn(pos, $"暴击 {actualDamage:F0}!", XiuXian.Core.UITheme.C("ui.c163"), 34f);
             else
             {
-                Color c = isPlayer ? new Color(1f, 0.35f, 0.3f) : Color.white;
+                Color c = isPlayer ? XiuXian.Core.UITheme.C("ui.c048") : Color.white;
                 XiuXian.UI.FloatingTextManager.Spawn(pos, actualDamage.ToString("F0"), c, isPlayer ? 26f : 22f);
             }
+
+            // 音效：打怪是命中声（暴击更脆），自己挨打是闷响
+            XiuXian.Core.AudioSystem.Play(isPlayer ? "hurt" : (isCritical ? "hit_crit" : "hit"));
 
             if (isPlayer && XiuXian.Camera.CameraController.Instance != null)
                 XiuXian.Camera.CameraController.Instance.Shake(0.18f, 0.25f);
@@ -139,6 +191,38 @@ namespace XiuXian.Character
             // 受击闪白：怪和玩家都闪红一下
             flashTimer = 0.12f;
             CacheColor();
+
+            // 顿帧：暴击/玩家挨打时轻微卡一下，是打击感的主要来源（三档时长来自 战斗表_Combat.csv）
+            float stopCrit = XiuXian.Core.CombatTable.Value("hitstop_crit", 0.075f);
+            float stopHurt = XiuXian.Core.CombatTable.Value("hitstop_player_hurt", 0.05f);
+            float stopNormal = XiuXian.Core.CombatTable.Value("hitstop_normal", 0.028f);
+            HitStop(isCritical ? stopCrit : (isPlayer ? stopHurt : stopNormal));
+        }
+
+        // ============ 顿帧（hit stop） ============
+        Coroutine hitStopCo;
+
+        void HitStop(float dur)
+        {
+            if (!Application.isPlaying) return;
+            if (Time.timeScale <= 0.01f) return;   // 游戏已暂停，不去抢 timeScale
+            if (hitStopCo != null) return;         // 上一段还没恢复完，叠着会卡死
+            hitStopCo = StartCoroutine(HitStopRoutine(dur));
+        }
+
+        System.Collections.IEnumerator HitStopRoutine(float dur)
+        {
+            float prev = Time.timeScale;
+            Time.timeScale = Mathf.Max(0.05f, prev * 0.35f);
+            float t = 0f;
+            while (t < dur)
+            {
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            // 期间若被 ESC 暂停（timeScale 归零），保持暂停状态，不强行恢复
+            if (Time.timeScale > 0.01f) Time.timeScale = prev;
+            hitStopCo = null;
         }
 
         /// <summary>
@@ -146,8 +230,14 @@ namespace XiuXian.Character
         /// </summary>
         public void Heal(float amount)
         {
+            float before = profile.currentHealth;
             profile.currentHealth = Mathf.Min(FinalMaxHealth, profile.currentHealth + amount);
             OnHealthChanged?.Invoke();
+            if (Application.isPlaying && CompareTag("Player"))
+                XiuXian.Combat.CombatStats.Instance.AddHeal(profile.currentHealth - before);
+
+            if (Application.isPlaying && profile.currentHealth - before >= 1f)
+                XiuXian.Core.AudioSystem.Play("heal");
         }
 
         /// <summary>
@@ -196,6 +286,21 @@ namespace XiuXian.Character
         }
 
         /// <summary>
+        /// 手动刷新所有属性，升级技能/加buff后调用
+        /// </summary>
+        public void RefreshStats()
+        {
+            // 触发UI和伤害系统重新读取最终属性
+            OnStatsChanged?.Invoke();
+        }
+
+        /// <summary>是否已经死亡</summary>
+        public bool IsDead()
+        {
+            return profile != null && profile.currentHealth <= 0;
+        }
+
+        /// <summary>
         /// 手动升级一级：检查经验够不够升一级，够就升一级并应用属性加成。
         /// </summary>
         public bool TryLevelUp()
@@ -215,6 +320,9 @@ namespace XiuXian.Character
             profile.level++;
             ApplyLevelGain();
             OnStatsChanged?.Invoke();
+            if (CompareTag("Player") && Application.isPlaying)
+                XiuXian.Core.AchievementSystem.Instance.OnLevel(profile.level);
+            XiuXian.Core.AudioSystem.Play("levelup");
             Debug.Log($"[升级] 升到 {profile.level} 级！");
             return true;
         }
@@ -278,9 +386,21 @@ namespace XiuXian.Character
             // 只有玩家走死亡惩罚流程，怪死亡不处理（掉落/经验已在 MonsterAI.GrantKillRewards 做）
             if (!CompareTag("Player")) return;
 
-            // 1) 扣 10% 当前修为（至少扣 1，不能变负）
-            long lost = System.Math.Max(1, (long)(profile.cultivationPoints * 0.10f));
-            profile.cultivationPoints = System.Math.Max(0, profile.cultivationPoints - lost);
+            // 1) 扣当前修为（比例来自 成长表_Growth.csv，至少扣 1，不能变负）
+            //    仙缘等级带 revive_free 的，每天可免罚复活一次（日期记在 VipState.reviveDay）
+            bool freeRevive = false;
+            var gm = XiuXian.Core.GameManager.Instance;
+            var vipRow = XiuXian.Vip.VipSystem.Row;
+            if (vipRow != null && vipRow.reviveFree > 0 && gm != null && gm.vip != null &&
+                gm.vip.reviveDay != XiuXian.Vip.VipSystem.Today)
+            {
+                gm.vip.reviveDay = XiuXian.Vip.VipSystem.Today;
+                freeRevive = true;
+            }
+
+            float deathPenalty = XiuXian.Core.GrowthTable.Value("death_cultivation_penalty", 0.10f);
+            long lost = freeRevive ? 0 : System.Math.Max(1, (long)(profile.cultivationPoints * deathPenalty));
+            if (lost > 0) profile.cultivationPoints = System.Math.Max(0, profile.cultivationPoints - lost);
 
             // 2) 回村复活：传送到青石村出生点，回满 50% 血
             profile.currentHealth = FinalMaxHealth * 0.5f;
@@ -292,8 +412,12 @@ namespace XiuXian.Character
             if (tr != null) tr.position = new Vector3(0f, 1f, 0f);
 
             XiuXian.UI.UIManager.Instance?.ShowNotification(
-                $"你气绝身亡，被同门抬回青石村……修为-{lost}（-10%），半血复活。");
-            Debug.Log($"[死亡] 玩家回村复活，扣除修为 {lost}");
+                freeRevive
+                    ? "仙缘护体，本次陨落不扣修为，半血复活。"
+                    : $"你气绝身亡，被同门抬回青石村……修为-{lost}（-10%），半血复活。");
+            Debug.Log(freeRevive
+                ? "[死亡] 仙缘免罚复活，修为未扣"
+                : $"[死亡] 玩家回村复活，扣除修为 {lost}");
         }
 
         // ============= 自然恢复（每帧微恢复） =============
@@ -314,12 +438,12 @@ namespace XiuXian.Character
                 }
             }
 
-            // 脱离战斗后缓慢恢复（简化版：始终缓慢回血回蓝）
-            if (profile.currentHealth < FinalMaxHealth)
-            {
-                profile.currentHealth += FinalMaxHealth * 0.01f * Time.deltaTime;
-                profile.currentHealth = Mathf.Min(profile.currentHealth, FinalMaxHealth);
-            }
+            // 先关闭自动回血，测试掉血效果
+            // if (profile.currentHealth < FinalMaxHealth)
+            // {
+            //     profile.currentHealth += FinalMaxHealth * 0.01f * Time.deltaTime;
+            //     profile.currentHealth = Mathf.Min(profile.currentHealth, FinalMaxHealth);
+            // }
             if (profile.currentMana < FinalMaxMana)
             {
                 profile.currentMana += FinalMaxMana * 0.02f * Time.deltaTime;

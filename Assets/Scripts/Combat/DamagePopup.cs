@@ -28,7 +28,7 @@ namespace XiuXian.Combat
             t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             t.text = Mathf.RoundToInt(damage).ToString();
             t.fontSize = isCrit ? 28 : 20;
-            t.color = isCrit ? new Color(1f, 0.4f, 0.2f) : Color.white;
+            t.color = isCrit ? XiuXian.Core.UITheme.C("ui.c138") : Color.white;
             t.alignment = TextAnchor.MiddleCenter;
             t.fontStyle = isCrit ? FontStyle.Bold : FontStyle.Normal;
 

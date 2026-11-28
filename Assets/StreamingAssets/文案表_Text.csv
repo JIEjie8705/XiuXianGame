@@ -1,0 +1,125 @@
+ID,中文,英文
+SYS_OutOfBounds,掉出了边界，已回到原点,Out of bounds - returned to origin
+TIDE_TableEmpty,妖潮表为空，无法召来妖潮,Tide table is empty
+TIDE_NoPlayer,找不到玩家，妖潮暂缓,Player not found - tide delayed
+TIDE_Retreat,妖潮久攻不下，暂且退去……,The tide failed to break through and retreats...
+TIDE_Hold,妖潮退去，你守住了青石村。天边泛白……,The tide is gone. You held Qingshi Village.
+TUT_Complete,新手引导完成，祝道友早日飞升,Tutorial complete
+CRAFT_NeedStation,走近「丹炉」或「器台」后按 {0} 炼制,Approach the furnace or forge and press {0}
+CULT_Interrupted,受到攻击，入定被打断！（按 {0} 重新打坐）,Meditation interrupted! Press {0} to resume
+DUNGEON_NeedEntrance,走近「秘境入口」后按 {0} 挑战副本,Approach the dungeon gate and press {0}
+DUNGEON_NotFound,找不到该副本,Dungeon not found
+DUNGEON_PlayerNotReady,玩家未就绪,Player not ready
+DUNGEON_Fail,你身受重伤，被同门救回……副本失败,You were badly hurt and carried back. Dungeon failed
+QUEST_Deliver,有任务可交付（按 {0} 查看）,Quest ready to turn in (press {0})
+QUEST_Progress,任务进度更新（按 {0} 查看）,Quest progress updated (press {0})
+INV_OnlyEquip,只有装备才能分解,Only equipment can be dismantled
+SAVE_Ok,游戏已保存,Game saved
+SAVE_NotReady,存档系统未就绪,Save system not ready
+LOAD_Ok,已读取存档,Save loaded
+LOAD_None,没有找到存档,No save found
+SUB_NeedPortal,走近「传送阵」后按 {0} 出发（村口左右各一座）,Approach the portal and press {0}
+SUB_PortalsBuilt,村口新设两座传送阵，走近按 {0} 出发（寒潭冰谷/熔岩地穴）；旁侧长老可接新任务,Two portals are now open at the village entrance. Press {0}
+SUB_BackHome,已回到青石村,Back to Qingshi Village
+SUB_Arrived,抵达「{0}」（回程传送阵按 {1}）,Arrived at {0} (press {1} to return)
+STAT_DeathBlocker,护心镜一震，挡下致命一击！（+15%血）,The guardian mirror blocked a lethal hit!
+BREAK_Ok,突破成功！,Breakthrough succeeded!
+BREAK_Fail,突破失败，心境不稳…,Breakthrough failed - unstable mind...
+LEVEL_Ok,升级成功！,Level up!
+LEVEL_NoExp,经验不足，无法升级,Not enough experience
+BREAK_NeedLevel,升满本境界 9 级才能突破（当前 {0}/9，按 {1} 升级）,Reach level 9 in this realm to break through (now {0}/9, press {1})
+CRAFT_StationHint,按 {0} 在{1}合成,Press {0} to craft at {1}
+BUFF_Taken,服下「{0}」，效果持续 {1} 秒,Used {0} - lasts {1}s
+LOOT_BagFull,背包已满，捡不起来：{0},Bag is full - cannot pick up {0}
+TIDE_Coming,夜风骤起，妖潮将至！{0} 秒后第一波袭来,The tide is coming! First wave in {0}s
+TOWER_Enter,踏入门户，秘境开启（按 {0} 可随时撤退）,Entered the secret realm (press {0} to retreat)
+TOWER_FloorStart,秘境第 {0} 层：{1}（{2} 只）,Floor {0}: {1} ({2} enemies)
+TOWER_FloorClear,第 {0} 层通过：灵石 +{1}{2},Floor {0} cleared: stones +{1}{2}
+TOWER_AllClear,秘境全通！共 {0} 层，最深记录 {1} 层,All floors cleared! {0} floors, best {1}
+TOWER_Leave,离开秘境（{0}），止步第 {1} 层,Left the realm ({0}) at floor {1}
+CA_CodexBonus,图鉴加成生效：{0},Codex bonus active: {0}
+CA_CodexOn,图鉴点亮：{0}（{1}）,Codex unlocked: {0} ({1})
+CA_CodexOn2,图鉴点亮：{0},Codex unlocked: {0}
+CA_Achieve,成就达成：{0}　灵石+{1} 修为+{2},Achievement: {0}  stones+{1} cultivation+{2}
+GM_Root,灵根觉醒：{0}　{1},Root awakened: {0} {1}
+SAVE_Slot,已保存到槽位{0},Saved to slot {0}
+CRAFT_Success,合成成功：{0},Crafted: {0}
+DUNGEON_Enter,进入副本「{0}」，击败 Boss 即可通关（按 {1} 撤退）,Entered {0} - defeat the boss to clear it (press {1} to retreat)
+DUNGEON_Exit,已退出副本「{0}」（无奖励）,Left {0} (no rewards)
+SET_Bonus,套装生效：{0},Set bonus active: {0}
+QUEST_Done,任务完成：{0}　奖励 {1},Quest complete: {0}  reward {1}
+QUEST_New,解锁新任务：{0},New quest unlocked: {0}
+INV_Discard,丢弃了 {0},Dropped {0}
+INV_DiscardCount,丢弃了 {0} x{1}{2},Dropped {0} x{1}{2}
+INV_Dismantle,分解完成：灵石x{0}{1}{2},Dismantled: stones x{0}{1}{2}
+SHOP_Welcome,欢迎光临{0}（按 {1} 关闭）,Welcome to {0} (press {1} to close)
+INV_Unequip,卸下了 {0},Unequipped {0}
+GATHER_Hint,按 {0} 采集 {1},Press {0} to gather {1}
+GATHER_Got,采集到 {0} x{1},Gathered {0} x{1}
+SUB_BossAura,⚠ {0} 深处传来图主「{1}」的气息……,A boss aura stirs deep in {0}: {1}
+WEATHER_Change,天候转「{0}」：{1},Weather turned to {0}: {1}
+ui.hp,血量,Health
+ui.mp,法力,MP
+ui.shop_title,{0}  金币:{1}  灵石:{2},{0}  Gold:{1}  Stones:{2}
+ui.realm_name,境界 {0},Realm {0}
+ui.realm_lv,境界 {0} {1}/9  等级{2},Realm {0} {1}/9  Lv{2}
+ui.gold_label,金币：{0},Gold: {0}
+ui.stone_label,灵石：{0},Stones: {0}
+ui.jade_label,灵玉：{0},Jade: {0}
+ui.lang,语言已切换,Language switched
+ui.exp,经验,EXP
+ui.culti,修为,Cultivation
+ui.realm,境界,Realm
+ui.gold,金币,Gold
+ui.stone,灵石,Stones
+ui.meridian,经脉 · 穴位,Meridians & Acupoints
+ui.passed,已通,Open
+ui.gate_open,打通,Unlock
+ui.gate_locked,未满足,Requirements
+ui.close_hint,按 {0} 关闭,Press {0} to close
+ui.gate_title,经脉 · 穴位    已通 {0}/{1},Meridians  {0}/{1} unlocked
+ui.gate_cost,修为{0} / 灵石{1},Cultivation {0} / Stones {1}
+ui.gate_prev,前置：{0},Prereq: {0}
+ui.err_prev,需先打通前置穴位「{0}」,Unlock {0} first
+ui.err_realm,境界不足，需要 {0}（当前 {1}）,Realm too low - need {0} (now {1})
+ui.err_exp,修为不足：需要 {0}，当前 {1},Not enough cultivation: need {0}, have {1}
+ui.err_stone,灵石不足：需要 {0}，当前 {1},Not enough stones: need {0}, have {1}
+ui.gate_opened,打通「{0}」：{1}（消耗修为 {2} / 灵石 {3}）,Unlocked {0}: {1} (cost {2} cultivation / {3} stones)
+ui.inv_title,背包（{0} 关闭）,Bag (press {0} to close)
+ui.inv_gold,金币：{0},Gold: {0}
+ui.inv_stone,灵石：{0},Stones: {0}
+ui.inv_jade,灵玉：{0},Jade: {0}
+ui.inv_wear,穿,Wear
+ui.inv_use,用,Use
+ui.inv_empty,（空空如也）,(empty)
+ui.inv_popup_use,使用/穿戴,Use / Equip
+ui.inv_popup_decomp,分解,Salvage
+ui.inv_popup_drop,丢弃,Drop
+ui.inv_popup_close,关闭,Close
+ui.inv_grade,品级：{0},Tier: {0}
+ui.inv_stats,攻击：+{0}　防御：+{1}　生命：+{2},ATK +{0}　DEF +{1}　HP +{2}
+ui.inv_desc_consumable,消耗品：点击使用按钮服用,Consumable: click Use to take it
+ui.inv_desc_material,材料：可用于炼器炼丹,Material: used in crafting and alchemy
+ui.inv_desc_quest,任务物品：不可丢弃,Quest item: cannot be dropped
+ui.inv_desc_cult,修炼用品：用于提升修为,Cultivation item: boosts cultivation
+ui.inv_desc_other,{0}类物品,{0} item
+ui.grade_common,凡品·白,Common・White
+ui.grade_uncommon,良品·绿,Fine・Green
+ui.grade_rare,精品·蓝,Rare・Blue
+ui.grade_epic,珍品·紫,Epic・Purple
+ui.grade_legendary,极品·橙,Legendary・Orange
+ui.grade_mythic,仙器·金,Mythic・Gold
+ui.dg_gate,秘境入口,Dungeon Gate
+ui.dg_gate_action,[{0}] 挑战副本,[{0}] Challenge
+ui.dg_title,秘境副本（{0} 开关）,Dungeons ({0} to toggle)
+ui.dg_status,剩余小怪 {0}　Boss {1}{2},Minions left {0}　Boss {1}{2}
+ui.dg_can_clear,　<b>已可通关！</b>,　<b>Ready to clear!</b>
+ui.dg_rule,击败 Boss 即通关，中途撤退无奖励。,Defeat the boss to clear it. Retreating gives no reward.
+ui.dg_retreat,撤退出本（无奖励）,Retreat (no reward)
+ui.dg_hint,选择副本进入，击败 Boss 即可通关,Pick a dungeon. Defeat the boss to clear it.
+ui.dg_row,{0}（推荐 {1} 级）{2},{0} (recommended Lv.{1}){2}
+ui.dg_done,  <color=#8FE5A0>（已首通）</color>,  <color=#8FE5A0>(first clear done)</color>
+ui.dg_tracker_title,<color=#8FD9FF>—— 副本 ——</color>,<color=#8FD9FF>— Dungeon —</color>
+ui.dg_tracker_body,{0}：击败 Boss（剩余敌人 {1}）,{0}: defeat the boss (enemies left {1})
+ui.dg_clear,通关「{0}」！奖励 {1},Cleared {0}! Rewards: {1}
+ui.dg_first_bonus,　首通额外 {0},　First-clear bonus {0}

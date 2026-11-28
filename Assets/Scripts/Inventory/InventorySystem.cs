@@ -71,6 +71,15 @@ namespace XiuXian.Inventory
             {
                 inventory.Add(new InventorySlot(null, 0));
             }
+            EnsureVipSlots();
+        }
+
+        /// <summary>仙缘等级送的额外背包格：按等级表 bag_slots 扩列，不够就补空槽。</summary>
+        public void EnsureVipSlots()
+        {
+            int target = maxSlots + XiuXian.Vip.VipSystem.BagSlots;
+            for (int i = inventory.Count; i < target; i++)
+                inventory.Add(new InventorySlot(null, 0));
         }
 
         // ================== 背包操作 ==================
@@ -83,6 +92,7 @@ namespace XiuXian.Inventory
         {
             if (item == null) return count;
 
+            EnsureVipSlots();
             int remaining = count;
 
             // 可堆叠物品：先找已有的堆叠
@@ -111,6 +121,10 @@ namespace XiuXian.Inventory
             }
 
             OnInventoryChanged?.Invoke();
+
+            // 成就/图鉴：拿到新物品就点亮
+            if (remaining < count && Application.isPlaying)
+                XiuXian.Core.AchievementSystem.Instance.OnObtain(item.itemName);
 
             if (remaining > 0)
                 Debug.Log($"[背包] 背包已满，{remaining} 个 {item.itemName} 无法放入");
@@ -258,6 +272,7 @@ namespace XiuXian.Inventory
             inventory.Clear();
             for (int i = 0; i < maxSlots; i++)
                 inventory.Add(new InventorySlot(null, 0));
+            EnsureVipSlots();
 
             if (entries == null)
             {
@@ -527,7 +542,7 @@ namespace XiuXian.Inventory
                 else Debug.LogWarning($"[装备] 找不到 {old.equipmentName} 对应的装备物品，旧装备已丢失");
             }
 
-            equippedItems[slotIndex] = equip;
+            equippedItems[slotIndex] = MakeInstance(equip);
             RecalculateEquipmentBonus();
             OnEquipmentChanged?.Invoke();
 
@@ -541,10 +556,13 @@ namespace XiuXian.Inventory
         /// </summary>
         private ItemData FindEquipmentItem(EquipmentData equip)
         {
+            if (equip == null) return null;
+            EquipmentData want = equip.TemplateOrSelf;
             // 先看背包里是否已有该装备对应物品（可堆叠/复用）
             foreach (var s in inventory)
             {
-                if (s.itemData != null && s.itemData.itemType == ItemType.Equipment && s.itemData.linkedEquipment == equip)
+                if (s.itemData != null && s.itemData.itemType == ItemType.Equipment &&
+                    s.itemData.linkedEquipment != null && s.itemData.linkedEquipment.TemplateOrSelf == want)
                     return s.itemData;
             }
             // 兜底：开局直接穿戴在身上的装备，背包里并没有对应物品，
@@ -557,7 +575,8 @@ namespace XiuXian.Inventory
             {
                 foreach (var it in db)
                 {
-                    if (it != null && it.itemType == ItemType.Equipment && it.linkedEquipment == equip)
+                    if (it != null && it.itemType == ItemType.Equipment &&
+                        it.linkedEquipment != null && it.linkedEquipment.TemplateOrSelf == want)
                         return it;
                 }
             }
@@ -621,7 +640,34 @@ namespace XiuXian.Inventory
                 }
             }
 
+            // 洗练词条（只写在实例上，模板不受影响）
+            for (int i = 0; i < equippedItems.Length; i++)
+            {
+                var eqi = equippedItems[i];
+                if (eqi == null) continue;
+                total = total + eqi.GetPolishBonus();
+            }
+
             characterStats.equipmentBonus = total;
+
+            // ===== 套装加成（套装表_Set.csv）：按已穿戴同套装件数解锁 =====
+            var counts = new Dictionary<string, int>();
+            for (int i = 0; i < equippedItems.Length; i++)
+            {
+                var eq = equippedItems[i];
+                if (eq == null || string.IsNullOrEmpty(eq.setId)) continue;
+                counts[eq.setId] = (counts.ContainsKey(eq.setId) ? counts[eq.setId] : 0) + 1;
+            }
+            var activated = new List<string>();
+            var setBonus = XiuXian.Core.SetTable.Collect(counts, activated);
+            characterStats.equipmentBonus = characterStats.equipmentBonus + setBonus;
+            if (activated.Count > 0)
+            {
+                Debug.Log("[套装] 生效：" + string.Join("；", activated));
+                if (Application.isPlaying)
+                    XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("SET_Bonus", "套装生效：{0}", string.Join("；", activated)));
+            }
+
             characterStats.OnStatsChanged?.Invoke();
         }
 
@@ -648,6 +694,130 @@ namespace XiuXian.Inventory
         public EquipmentData GetEquipped(EquipmentSlot slot)
         {
             return equippedItems[(int)slot];
+        }
+
+        // ================== 装备实例化 + 词条洗练 ==================
+
+        /// <summary>
+        /// 由模板克隆出一件不落盘的装备实例：属性可独立改（强化/洗练），不会污染模板资产。
+        /// </summary>
+        public static EquipmentData MakeInstance(EquipmentData src)
+        {
+            if (src == null) return null;
+            // 已经是实例就直接返回，避免套娃
+            if (src.IsInstance) return src;
+
+            var inst = ScriptableObject.CreateInstance<EquipmentData>();
+            inst.name = src.name + "_inst";
+            inst.equipmentName = src.equipmentName;
+            inst.description = src.description;
+            inst.icon = src.icon;
+            inst.slot = src.slot;
+            inst.rarity = src.rarity;
+            inst.setId = src.setId;
+            inst.baseBonus = src.baseBonus;
+            inst.requiredRealm = src.requiredRealm;
+            inst.requiredLevel = src.requiredLevel;
+            inst.sellPrice = src.sellPrice;
+            inst.template = src;
+            inst.polishAffixIds = new List<string>();
+            return inst;
+        }
+
+        /// <summary>
+        /// 洗练某个槽位的装备：按洗练配置表扣灵石，重掷词条条数与数值。
+        /// </summary>
+        public bool PolishEquip(EquipmentSlot slot, out string message)
+        {
+            message = null;
+            int i = (int)slot;
+            if (i < 0 || equippedItems == null || i >= equippedItems.Length || equippedItems[i] == null)
+            {
+                message = "该槽位没有装备，先穿上一件再来洗练";
+                return false;
+            }
+
+            var eq = equippedItems[i];
+            var cfg = XiuXian.Core.PolishConfigTable.Get((int)eq.rarity);
+            if (cfg == null || cfg.count <= 0)
+            {
+                message = $"{eq.equipmentName} 这个品质没有可洗练词条";
+                return false;
+            }
+
+            long stones = characterStats != null && characterStats.profile != null ? characterStats.profile.spiritStones : 0;
+            if (stones < cfg.cost)
+            {
+                message = $"灵石不足：洗练一次需要 {cfg.cost}，当前 {stones}";
+                return false;
+            }
+
+            characterStats.profile.spiritStones -= cfg.cost;
+
+            // 第一次洗练时把模板提升为实例
+            if (!eq.IsInstance)
+            {
+                eq = MakeInstance(eq);
+                equippedItems[i] = eq;
+            }
+
+            var rolled = new List<string>();
+            var used = new HashSet<string>();
+            for (int n = 0; n < cfg.count; n++)
+            {
+                var row = XiuXian.Core.PolishTable.RollOne((int)eq.rarity, used);
+                if (row == null) break;
+                used.Add(row.id);
+                float v = Random.Range(row.min, row.max);
+                rolled.Add(row.id + ":" + v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            eq.polishAffixIds = rolled;
+            RecalculateEquipmentBonus();
+            OnEquipmentChanged?.Invoke();
+
+            string text = eq.GetPolishText();
+            message = $"洗练完成（-{cfg.cost} 灵石）：{eq.equipmentName} {text}";
+            Debug.Log("[洗练] " + message);
+            if (Application.isPlaying)
+                XiuXian.UI.UIManager.Instance?.ShowNotification(message);
+            return true;
+        }
+
+        /// <summary>导出每槽位的洗练词条（写档用），形如 "P01:8.4;P03:42"。</summary>
+        public string[] GetPolishSave()
+        {
+            string[] data = new string[equippedItems != null ? equippedItems.Length : 0];
+            for (int i = 0; i < data.Length; i++)
+            {
+                var eq = equippedItems[i];
+                data[i] = (eq != null && eq.polishAffixIds != null && eq.polishAffixIds.Count > 0)
+                    ? string.Join(";", eq.polishAffixIds.ToArray())
+                    : "";
+            }
+            return data;
+        }
+
+        /// <summary>读档时把词条还原到对应槽位的装备实例上。</summary>
+        public void ApplyPolishSave(string[] data)
+        {
+            if (data == null) return;
+            for (int i = 0; i < data.Length && i < equippedItems.Length; i++)
+            {
+                string raw = data[i];
+                if (string.IsNullOrEmpty(raw)) continue;
+                var eq = equippedItems[i];
+                if (eq == null) continue;
+                if (!eq.IsInstance)
+                {
+                    eq = MakeInstance(eq);
+                    equippedItems[i] = eq;
+                }
+                var list = new List<string>();
+                foreach (var part in raw.Split(';'))
+                    if (!string.IsNullOrEmpty(part)) list.Add(part.Trim());
+                eq.polishAffixIds = list;
+            }
         }
     }
 }

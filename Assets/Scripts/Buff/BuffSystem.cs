@@ -83,7 +83,7 @@ namespace XiuXian.Buff
 
             Recalc();
             RefreshHud();
-            XiuXian.UI.UIManager.Instance?.ShowNotification($"服下「{name}」，效果持续 {duration:F0} 秒");
+            XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("BUFF_Taken", "服下「{0}」，效果持续 {1} 秒", name, duration.ToString("F0")));
             Debug.Log($"[Buff] 激活 {name}，剩余 {duration:F0}s");
         }
 
@@ -177,7 +177,7 @@ namespace XiuXian.Buff
             brt.anchoredPosition = new Vector2(12f, 12f);
             brt.sizeDelta = new Vector2(220f, 40f);
             var bimg = bgGO.AddComponent<Image>();
-            bimg.color = new Color(0.05f, 0.06f, 0.09f, 0.72f);
+            bimg.color = XiuXian.Core.UITheme.C("ui.c037");
             bimg.raycastTarget = false;
             hudBg = bgGO;
 
@@ -206,7 +206,7 @@ namespace XiuXian.Buff
                 t.fontSize = 14;
                 t.alignment = TextAnchor.MiddleLeft;
                 t.raycastTarget = false;
-                t.color = new Color(0.65f, 0.95f, 0.75f);
+                t.color = XiuXian.Core.UITheme.C("ui.c160");
                 t.text = FormatRow(b);
                 hudRows.Add(t);
             }

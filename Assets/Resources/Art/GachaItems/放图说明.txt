@@ -1,0 +1,7 @@
+物品专属配图放这里，文件名就用物品ID，例如：
+  EQ012.png   太虚剑（仙器）
+  EQ055.png   踏云靴
+  IT005.png   中品回血丹
+支持 png/jpg；放进来自动生效，不用改表。
+想用别的路径，就在 StreamingAssets/物品图标_ItemIcon.csv 里写 物品ID,图标路径,说明。
+没放图的物品会自动用“部位通用图”：Art/Icons/weapon、helmet、armor、boots、necklace、ring。

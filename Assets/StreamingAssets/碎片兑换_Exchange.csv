@@ -1,0 +1,5 @@
+id,grant_type,grant_id,item_name,cost,limit,cycle
+ex_epic,item,EQ008,赤焰刃,300,1,week
+ex_legend,item,EQ010,龙渊剑,900,1,month
+ex_ticket,currency,TICKET,缘签,25,3,day
+ex_pill,item,IT005,中品回血丹,60,2,week

@@ -34,10 +34,12 @@ namespace XiuXian.Data
         [Header("修炼属性")]
         public float cultivationSpeed = 1f;      // 修炼速度倍率
         public float breakthroughChance = 0.5f;   // 突破成功率
+        public string rootId = "";                // 灵根 ID（灵根表_Root.csv，旧档为空 = 无灵根）
 
         [Header("货币")]
         public long spiritStones = 0;             // 灵石
         public long gold = 0;                     // 金币
+        public long jade = 0;                     // 灵玉
 
         /// <summary>
         /// 获取当前境界的中文名
@@ -63,11 +65,13 @@ namespace XiuXian.Data
 
         /// <summary>
         /// 当前境界每升 1 级所需经验（境界越高需求越大）。
-        /// 凡人 100，之后每个境界 x3。
+        /// 曲线参数来自 成长表_Growth.csv：exp_step_base × exp_realm_mul^境界。
         /// </summary>
         public long GetRealmLevelStepExp()
         {
-            return (long)(100f * Mathf.Pow(3f, (int)realm));
+            float b = XiuXian.Core.GrowthTable.Value("exp_step_base", 100f);
+            float m = XiuXian.Core.GrowthTable.Value("exp_realm_mul", 3f);
+            return (long)(b * Mathf.Pow(m, (int)realm));
         }
 
         /// <summary>当前境界内的等级（1-9，由境界内累计经验推导）。</summary>
@@ -115,7 +119,9 @@ namespace XiuXian.Data
         /// </summary>
         public string GetClassName()
         {
-            string[] names = { "剑修", "法修", "体修", "丹修", "符修" };
+            // 顺序必须与 CharacterClass 枚举一致（Swordsman/Mage/Body/Alchemist/Talisman），
+            // 名字要与 技能表_Skills.csv 的「职业」列对齐，否则技能按职业筛选会一个都匹配不上
+            string[] names = { "剑修", "法师", "体修", "医师", "符修" };
             int idx = (int)characterClass;
             return idx < names.Length ? names[idx] : "未知";
         }

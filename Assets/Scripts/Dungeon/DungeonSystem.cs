@@ -30,11 +30,11 @@ namespace XiuXian.Dungeon
                 {
                     new SpawnGroup { monsterName = "妖兵", count = 4, level = 4, hp = 70f, attack = 12f, defense = 3f,
                         moveSpeed = 3.5f, scale = 0.9f, expReward = 80, spiritStoneReward = 40,
-                        color = new Color(0.75f, 0.25f, 0.22f),
+                        color = XiuXian.Core.UITheme.C("pal.danger_soft"),
                         drops = new[] { D("回血丹", 0.3f, 1, 1), D("灵石", 0.3f, 2, 5) } },
                     new SpawnGroup { monsterName = "妖王·青狼", count = 1, level = 6, hp = 320f, attack = 22f, defense = 8f,
                         moveSpeed = 3.2f, scale = 1.8f, expReward = 400, spiritStoneReward = 200,
-                        color = new Color(0.85f, 0.15f, 0.45f), isBoss = true,
+                        color = XiuXian.Core.UITheme.C("pal.fx_pink"), isBoss = true,
                         minionName = "狼崽", summonCount = 2, minionHp = 45f, minionAtk = 8f, minionExp = 40,
                         drops = new[]
                         {
@@ -56,11 +56,11 @@ namespace XiuXian.Dungeon
                 {
                     new SpawnGroup { monsterName = "阴兵", count = 6, level = 8, hp = 130f, attack = 20f, defense = 6f,
                         moveSpeed = 3.6f, scale = 0.95f, expReward = 150, spiritStoneReward = 80,
-                        color = new Color(0.35f, 0.55f, 0.75f),
+                        color = XiuXian.Core.UITheme.C("ui.c135"),
                         drops = new[] { D("回灵丹", 0.3f, 1, 1), D("灵石", 0.35f, 4, 8) } },
                     new SpawnGroup { monsterName = "鬼王", count = 1, level = 10, hp = 900f, attack = 38f, defense = 14f,
                         moveSpeed = 3.0f, scale = 2.2f, expReward = 800, spiritStoneReward = 500,
-                        color = new Color(0.55f, 0.2f, 0.85f), isBoss = true,
+                        color = XiuXian.Core.UITheme.C("ui.c194"), isBoss = true,
                         minionName = "鬼仆", summonCount = 3, minionHp = 80f, minionAtk = 14f, minionExp = 90,
                         drops = new[]
                         {
@@ -115,19 +115,87 @@ namespace XiuXian.Dungeon
         readonly List<GameObject> panelRows = new List<GameObject>();
         Transform panelRowParent;
         Text trackerText;
+        TextMesh gateTextMesh;
         float pollTimer;
 
-        static readonly Color PanelBg = new Color(0.045f, 0.055f, 0.075f, 0.985f);
-        static readonly Color RowBg = new Color(0.10f, 0.12f, 0.16f, 1f);
-        static readonly Color Gold = new Color(1f, 0.87f, 0.5f);
-        static readonly Color TextMain = new Color(0.93f, 0.91f, 0.83f);
-        static readonly Color CReady = new Color(0.5f, 0.9f, 0.55f);
-        static readonly Color CDone = new Color(0.55f, 0.55f, 0.6f);
+        static readonly Color PanelBg = XiuXian.Core.UITheme.C("pal.panel_bg");
+        static readonly Color RowBg = XiuXian.Core.UITheme.C("pal.row_bg");
+        static readonly Color Gold = XiuXian.Core.UITheme.C("pal.gold");
+        static readonly Color TextMain = XiuXian.Core.UITheme.C("pal.text_main");
+        static readonly Color CReady = XiuXian.Core.UITheme.C("ui.c041");
+        static readonly Color CDone = XiuXian.Core.UITheme.C("pal.text_dim");
 
         void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            SyncWavesFromTable();
+        }
+
+        /// <summary>
+        /// 用角色表（区域 = 副本名）覆盖代码里的波次数值。
+        /// 表里没配该副本就保留内置默认，保证不会因为缺行而入不了副本。
+        /// </summary>
+        void SyncWavesFromTable()
+        {
+            foreach (var d in Dungeons)
+            {
+                var rows = XiuXian.Core.CharacterTable.InRegion(d.title);
+                if (rows.Count == 0) continue;
+
+                var minions = new System.Collections.Generic.List<XiuXian.Core.CharacterRow>();
+                var waves = new System.Collections.Generic.List<SpawnGroup>();
+                XiuXian.Core.CharacterRow bossRow = null;
+
+                foreach (var r in rows)
+                {
+                    if (r.category.Contains("副本小怪")) { minions.Add(r); continue; }
+                    if (r.IsBoss) { bossRow = r; continue; }
+
+                    waves.Add(new SpawnGroup
+                    {
+                        monsterName = r.name,
+                        count = r.count,
+                        level = r.level,
+                        hp = r.hp, attack = r.atk, defense = r.def,
+                        moveSpeed = r.moveSpeed, scale = r.bodyScale,
+                        expReward = r.exp, spiritStoneReward = r.exp / 2,
+                        color = XiuXian.Core.UITheme.C("pal.danger_soft"),
+                        isBoss = false,
+                    });
+                }
+
+                if (bossRow != null)
+                {
+                    var g = new SpawnGroup
+                    {
+                        monsterName = bossRow.name,
+                        count = 1,
+                        level = bossRow.level,
+                        hp = bossRow.hp, attack = bossRow.atk, defense = bossRow.def,
+                        moveSpeed = bossRow.moveSpeed, scale = bossRow.bodyScale,
+                        expReward = bossRow.exp, spiritStoneReward = bossRow.exp * 2,
+                        color = XiuXian.Core.UITheme.C("pal.fx_pink"),
+                        isBoss = true,
+                    };
+                    if (minions.Count > 0)
+                    {
+                        var mi = minions[0];
+                        g.minionName = mi.name;
+                        g.summonCount = mi.count;
+                        g.minionHp = mi.hp;
+                        g.minionAtk = mi.atk;
+                        g.minionExp = (int)mi.exp;
+                    }
+                    waves.Add(g);
+                }
+
+                if (waves.Count > 0)
+                {
+                    d.waves = waves.ToArray();
+                    Debug.Log($"[副本] {d.title} 波次已按角色表刷新：{waves.Count} 组");
+                }
+            }
         }
 
         void Start()
@@ -154,11 +222,11 @@ namespace XiuXian.Dungeon
                 if (inDungeon) TickDungeon();
             }
 
-            if (Input.GetKeyDown(KeyCode.G))
+            if (XiuXian.Core.KeyBindings.Down("PanelDungeon"))
             {
                 if (inDungeon) TogglePanel();          // 副本内：撤退面板
                 else if (NearGate()) TogglePanel();    // 门口：副本选择面板
-                else XiuXian.UI.UIManager.Instance?.ShowNotification("走近「秘境入口」后按 G 挑战副本");
+                else XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("DUNGEON_NeedEntrance", "走近「秘境入口」后按 {0} 挑战副本", XiuXian.Core.KeyBindings.Label("PanelDungeon", "G")));
             }
         }
 
@@ -189,23 +257,27 @@ namespace XiuXian.Dungeon
             gateGO.transform.localScale = new Vector3(1.6f, 0.6f, 1.6f);
             var rend = gateGO.GetComponent<Renderer>();
             var mat = new Material(Shader.Find("Standard"));
-            mat.color = new Color(0.25f, 0.75f, 0.85f, 1f);
+            mat.color = XiuXian.Core.UITheme.C("ui.c204");
             mat.EnableKeyword("_EMISSION");
-            mat.SetColor("_EmissionColor", new Color(0.1f, 0.4f, 0.5f));
+            mat.SetColor("_EmissionColor", XiuXian.Core.UITheme.C("ui.c195"));
             rend.sharedMaterial = mat;
 
             var promptGO = new GameObject("GatePrompt");
             promptGO.transform.SetParent(gateGO.transform, false);
-            promptGO.transform.localPosition = new Vector3(0f, 2.4f, 0f);
+            promptGO.transform.localPosition = new Vector3(0f, 5.0f, 0f);   // 抬到石门上沿，别被门美术挡住
             promptGO.transform.rotation = Quaternion.Euler(45f, 0f, 0f);
             var text = promptGO.AddComponent<TextMesh>();
-            text.text = "秘境入口\n[G] 挑战副本";
+            gateTextMesh = text;   // 切语言时同步刷新
+            text.text = GatePrompt();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = 48;
             text.characterSize = 0.08f;
             text.anchor = TextAnchor.MiddleCenter;
             text.alignment = TextAlignment.Center;
-            text.color = new Color(0.55f, 0.9f, 1f);
+            text.color = XiuXian.Core.UITheme.C("ui.c196");
+
+            // 石拱门美术：原圆柱只作触发垫片，已隐藏
+            XiuXian.World.StandeeArt.Stand(gateGO, "fubenmen", 4.4f);
         }
 
         // ================= 进入 / 退出副本 =================
@@ -214,16 +286,18 @@ namespace XiuXian.Dungeon
             if (inDungeon) return;
             DungeonData found = null;
             foreach (var d in Dungeons) if (d.dungeonId == dungeonId) found = d;
-            if (found == null) { XiuXian.UI.UIManager.Instance?.ShowNotification("找不到该副本"); return; }
+            if (found == null) { XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Get("DUNGEON_NotFound", "找不到该副本")); return; }
             EnsurePlayer();
-            if (playerGO == null) { XiuXian.UI.UIManager.Instance?.ShowNotification("玩家未就绪"); return; }
+            if (playerGO == null) { XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Get("DUNGEON_PlayerNotReady", "玩家未就绪")); return; }
 
             current = found;
             inDungeon = true;
             ClosePanel();
             SpawnArena();
             Teleport(new Vector3(ArenaCenter.x, 1f, ArenaCenter.z - 14f));
-            XiuXian.UI.UIManager.Instance?.ShowNotification("进入副本「" + found.title + "」，击败 Boss 即可通关（按 G 撤退）");
+            XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("DUNGEON_Enter", "进入副本「{0}」，击败 Boss 即可通关（按 {1} 撤退）", found.title, XiuXian.Core.KeyBindings.Label("PanelDungeon", "G")));
+            XiuXian.Core.AudioSystem.Play("portal");
+            XiuXian.Core.AudioSystem.PlayBgm("bgm_dungeon");
             RefreshUI();
         }
 
@@ -238,24 +312,27 @@ namespace XiuXian.Dungeon
                 var rw = current.reward;
                 bool first = !firstCleared.Contains(current.dungeonId);
                 GrantReward(rw);
-                string msg = "通关「" + title + "」！奖励 " + rw.Describe();
+                string msg = XiuXian.Core.TextTable.Format("ui.dg_clear", "通关「{0}」！奖励 {1}", title, rw.Describe());
                 if (first)
                 {
                     GrantReward(current.firstClearBonus);
                     firstCleared.Add(current.dungeonId);
-                    msg += "　首通额外 " + current.firstClearBonus.Describe();
+                    msg += XiuXian.Core.TextTable.Format("ui.dg_first_bonus", "　首通额外 {0}", current.firstClearBonus.Describe());
+                    // 首通额外给缘签（数量/周期上限在 抽奖产出_GachaIncome.csv）
+                    XiuXian.Gacha.GachaIncome.Award("dungeon_first", current.dungeonId, false);
                 }
                 Save();
                 XiuXian.UI.UIManager.Instance?.ShowNotification(msg);
             }
             else if (!won)
             {
-                XiuXian.UI.UIManager.Instance?.ShowNotification("已退出副本「" + title + "」（无奖励）");
+                XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("DUNGEON_Exit", "已退出副本「{0}」（无奖励）", title));
             }
 
             ClearArena();
             current = null;
             inDungeon = false;
+            XiuXian.Core.AudioSystem.PlayBgm("bgm_field");
             Teleport(new Vector3(GatePosition.x, 1f, GatePosition.z - 3f));
             ClosePanel();
             RefreshUI();
@@ -288,12 +365,12 @@ namespace XiuXian.Dungeon
             ground.transform.localScale = new Vector3(ArenaSize / 10f, 1f, ArenaSize / 10f);
             ground.layer = groundLayer;
             var gmat = new Material(Shader.Find("Standard"));
-            gmat.color = new Color(0.22f, 0.20f, 0.26f);
+            gmat.color = XiuXian.Core.UITheme.C("ui.c197");
             ground.GetComponent<Renderer>().sharedMaterial = gmat;
 
             // 隐形围墙（Default 层，与主世界边界墙同法）
             var wallMat = new Material(Shader.Find("Standard"));
-            wallMat.color = new Color(0.5f, 0.5f, 0.5f, 0f);
+            wallMat.color = XiuXian.Core.UITheme.C("ui.c043");
             var half = ArenaSize * 0.5f;
             var walls = new (string name, Vector3 pos, Vector3 scale)[]
             {
@@ -340,17 +417,15 @@ namespace XiuXian.Dungeon
 
         void SpawnMonster(SpawnGroup g, Vector3 pos)
         {
-            var m = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            // 统一走怪物工厂：有模型就上模型，名字对不上才退回胶囊占位
+            var m = XiuXian.Core.MonsterFactory.Create(
+                g.monsterName, g.color, pos, 1.9f * Mathf.Max(0.5f, g.scale));
             m.name = g.monsterName;
             m.tag = "Monster";
-            m.transform.SetParent(arenaRoot.transform, false);
-            m.transform.position = pos;
-            m.transform.localScale = new Vector3(g.scale, g.scale, g.scale);
-            var mat = new Material(Shader.Find("Standard"));
-            mat.color = g.color;
-            m.GetComponent<Renderer>().sharedMaterial = mat;
+            if (arenaRoot != null) m.transform.SetParent(arenaRoot.transform, true);
 
-            var mrb = m.AddComponent<Rigidbody>();
+            var mrb = m.GetComponent<Rigidbody>();
+            if (mrb == null) mrb = m.AddComponent<Rigidbody>();
             mrb.mass = 1f;
 
             var stats = m.AddComponent<CharacterStats>();
@@ -362,10 +437,11 @@ namespace XiuXian.Dungeon
                 maxMana = 0f, currentMana = 0f,
                 attack = g.attack, defense = g.defense, speed = g.moveSpeed,
             };
+            var row = XiuXian.Core.CharacterTable.Get(g.monsterName);
+            if (row != null) stats.element = row.element;
 
             var ai = m.AddComponent<MonsterAI>();
-            ai.patrolRadius = 6f;
-            ai.detectRange = 25f;
+            ai.patrolRadius = 6f;            ai.detectRange = 25f;
             ai.attackRange = 2.5f;
             ai.attackDamage = g.attack;
             ai.attackCooldown = 2.2f;
@@ -387,6 +463,11 @@ namespace XiuXian.Dungeon
                 boss.minionHp = g.minionHp;
                 boss.minionAtk = g.minionAtk;
                 boss.minionExp = g.minionExp;
+
+                // 再叠一层「分阶段」：按 Boss阶段表_BossPhase.csv 的 70/50/30/15% 触发震地/狂暴/回血。
+                // BossAI 已经在半血召唤爪牙，这里抑制阶段表的召唤动作，避免同一血线召唤两次。
+                var phase = m.AddComponent<XiuXian.Combat.BossPhaseController>();
+                phase.suppressSummon = true;
             }
 
             monsters.Add(new MonsterRuntime { stats = stats, isBoss = g.isBoss });
@@ -424,7 +505,7 @@ namespace XiuXian.Dungeon
                 playerStats.profile.currentHealth = playerStats.FinalMaxHealth * 0.5f;
                 playerStats.OnHealthChanged?.Invoke();
                 ExitDungeon(false);
-                XiuXian.UI.UIManager.Instance?.ShowNotification("你身受重伤，被同门救回……副本失败");
+                XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Get("DUNGEON_Fail", "你身受重伤，被同门救回……副本失败"));
                 return;
             }
 
@@ -444,7 +525,7 @@ namespace XiuXian.Dungeon
         [System.Serializable]
         class DungeonSaveData { public int version = 1; public List<string> firstCleared = new List<string>(); }
 
-        string SavePath => Path.Combine(Application.persistentDataPath, "dungeon_save.json");
+        string SavePath => XiuXian.Core.SaveSlots.PathFor("dungeon_save.json");
 
         void Save()
         {
@@ -498,8 +579,8 @@ namespace XiuXian.Dungeon
             var b = go.AddComponent<Button>();
             b.targetGraphic = img;
             var c = b.colors;
-            c.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
-            c.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            c.highlightedColor = XiuXian.Core.UITheme.C("pal.btn_highlight_strong");
+            c.pressedColor = XiuXian.Core.UITheme.C("pal.btn_highlight");
             b.colors = c;
             var t = MakeText(go.transform, "Label", label, 15, TextMain);
             t.rectTransform.anchorMin = Vector2.zero;
@@ -531,7 +612,8 @@ namespace XiuXian.Dungeon
             prt.sizeDelta = new Vector2(760f, 520f);
             panel.AddComponent<Image>().color = PanelBg;
 
-            var title = MakeText(panel.transform, "Title", "秘境副本（G 开关）", 22, Gold);
+            var title = MakeText(panel.transform, "Title",
+                XiuXian.Core.TextTable.Format("ui.dg_title", "秘境副本（{0} 开关）", XiuXian.Core.KeyBindings.Label("PanelDungeon", "G")), 22, Gold);
             var trt = title.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f);
             trt.anchorMax = new Vector2(1f, 1f);
@@ -558,6 +640,33 @@ namespace XiuXian.Dungeon
             tk.anchoredPosition = new Vector2(-16f, -430f);
             tk.sizeDelta = new Vector2(360f, 80f);
             trackerText.alignment = TextAnchor.UpperRight;
+        }
+
+        string GatePrompt()
+        {
+            return XiuXian.Core.TextTable.Get("ui.dg_gate", "秘境入口") + "\n"
+                + XiuXian.Core.TextTable.Format("ui.dg_gate_action", "[{0}] 挑战副本", XiuXian.Core.KeyBindings.Label("PanelDungeon", "G"));
+        }
+
+        /// <summary>切语言时重建副本面板并刷新入口提示（面板文字都是建面板时读表）。</summary>
+        public void RefreshLabels()
+        {
+            if (gateTextMesh != null) gateTextMesh.text = GatePrompt();
+            bool wasOpen = panel != null && panel.activeSelf;
+            if (panel != null) Destroy(panel);
+            if (trackerText != null) Destroy(trackerText.gameObject);
+            panel = null;
+            trackerText = null;
+            panelBody = null;
+            primaryButton = null;
+            primaryLabel = null;
+            panelRows.Clear();
+            BuildUI();
+            if (wasOpen && panel != null)
+            {
+                panel.SetActive(true);
+                RefreshUI();
+            }
         }
 
         void TogglePanel()
@@ -591,9 +700,10 @@ namespace XiuXian.Dungeon
                 }
 
                 panelBody = MakeText(panel.transform, "Status",
-                    current.title + "\n\n剩余小怪 " + mobAlive + "　Boss " + bossAlive +
-                    (bossAlive == 0 ? "　<b>已可通关！</b>" : "") +
-                    "\n\n击败 Boss 即通关，中途撤退无奖励。",
+                    current.title + "\n\n" +
+                    XiuXian.Core.TextTable.Format("ui.dg_status", "剩余小怪 {0}　Boss {1}{2}", mobAlive, bossAlive,
+                        bossAlive == 0 ? XiuXian.Core.TextTable.Get("ui.dg_can_clear", "　<b>已可通关！</b>") : "") +
+                    "\n\n" + XiuXian.Core.TextTable.Get("ui.dg_rule", "击败 Boss 即通关，中途撤退无奖励。"),
                     20, TextMain);
                 var brt = panelBody.rectTransform;
                 brt.anchorMin = new Vector2(0f, 0.35f);
@@ -602,13 +712,13 @@ namespace XiuXian.Dungeon
                 brt.offsetMax = new Vector2(-30f, -20f);
                 panelBody.alignment = TextAnchor.UpperCenter;
 
-                var ret = MakeButton(panel.transform, "Retreat", "撤退出本（无奖励）",
+                var ret = MakeButton(panel.transform, "Retreat", XiuXian.Core.TextTable.Get("ui.dg_retreat", "撤退出本（无奖励）"),
                     new Vector2(260f, 46f), new Vector2(0f, -160f), () => ExitDungeon(false));
                 panelRows.Add(ret);
             }
             else
             {
-                panelBody = MakeText(panel.transform, "Hint", "选择副本进入，击败 Boss 即可通关", 18, TextMain);
+                panelBody = MakeText(panel.transform, "Hint", XiuXian.Core.TextTable.Get("ui.dg_hint", "选择副本进入，击败 Boss 即可通关"), 18, TextMain);
                 var hrt = panelBody.rectTransform;
                 hrt.anchorMin = new Vector2(0f, 1f);
                 hrt.anchorMax = new Vector2(1f, 1f);
@@ -621,9 +731,9 @@ namespace XiuXian.Dungeon
                 {
                     int recLevel = 0;
                     foreach (var g in d.waves) if (g.level > recLevel) recLevel = g.level;
-                    string done = firstCleared.Contains(d.dungeonId) ? "  <color=#8FE5A0>（已首通）</color>" : "";
+                    string done = firstCleared.Contains(d.dungeonId) ? XiuXian.Core.TextTable.Get("ui.dg_done", "  <color=#8FE5A0>（已首通）</color>") : "";
                     var row = MakeButton(panelRowParent, "Row_" + d.dungeonId,
-                        d.title + "（推荐 " + recLevel + " 级）" + done + "\n" + d.description,
+                        XiuXian.Core.TextTable.Format("ui.dg_row", "{0}（推荐 {1} 级）{2}", d.title, recLevel, done) + "\n" + d.description,
                         new Vector2(0f, 84f), new Vector2(0f, 0f), () => EnterDungeon(d.dungeonId));
                     var rrt = (RectTransform)row.transform;
                     rrt.anchorMin = new Vector2(0f, 1f);
@@ -644,7 +754,8 @@ namespace XiuXian.Dungeon
 
             if (trackerText != null)
                 trackerText.text = inDungeon && current != null
-                    ? "<color=#8FD9FF>—— 副本 ——</color>\n" + current.title + "：击败 Boss（剩余敌人 " + monsters.Count + "）"
+                    ? XiuXian.Core.TextTable.Get("ui.dg_tracker_title", "<color=#8FD9FF>—— 副本 ——</color>") + "\n"
+                        + XiuXian.Core.TextTable.Format("ui.dg_tracker_body", "{0}：击败 Boss（剩余敌人 {1}）", current.title, monsters.Count)
                     : "";
         }
     }

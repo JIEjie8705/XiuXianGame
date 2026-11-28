@@ -42,7 +42,7 @@ namespace XiuXian.Shop
             }
 
             var profile = playerStats.profile;
-            int price = Mathf.Max(1, entry.item.buyPrice);
+            int price = Mathf.Max(XiuXian.Core.EconomyTable.Int("shop_price_floor", 1), entry.item.buyPrice);
 
             // 余额检查
             if (entry.currency == CurrencyType.Gold)
@@ -114,7 +114,11 @@ namespace XiuXian.Shop
             }
 
             ItemData item = slot.itemData;
-            int price = Mathf.Max(1, item.sellPrice);
+            int price = Mathf.Max(XiuXian.Core.EconomyTable.Int("shop_price_floor", 1), item.sellPrice);
+
+            // 仙缘收购溢价（仙缘等级表 buy_bonus）
+            float vipBonus = XiuXian.Vip.VipSystem.BuyBonus;
+            if (vipBonus > 0f) price = Mathf.Max(price + 1, Mathf.CeilToInt(price * (1f + vipBonus)));
             var profile = playerStats.profile;
 
             bool ok = inv.RemoveItemAt(invIndex, 1);

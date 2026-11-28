@@ -1,0 +1,10 @@
+ID,说明,值
+exp_step_base,境界内每级经验基数,100
+exp_realm_mul,境界经验倍率（每境界乘算）,3
+meditation_rate,打坐基础修为/秒,10
+cultivation_speed_min,综合修炼速度下限,0.1
+death_cultivation_penalty,死亡扣除修为比例,0.1
+tribulation_base,渡劫基础成功率,0.5
+tribulation_per_level,渡劫每级加成,0.005
+tribulation_per_realm,渡劫每境界加成,0.05
+tribulation_fail_keep,渡劫失败保留经验比例,0.5

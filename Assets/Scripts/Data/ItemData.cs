@@ -33,8 +33,9 @@ namespace XiuXian.Data
         public EquipmentData linkedEquipment; // itemType 为 Equipment 时指向对应装备模板
 
         /// <summary>
-        /// 是否为可堆叠物品
+        /// 是否为可堆叠物品：只看 maxStack。装备默认 99，同种装备在背包里合成一堆，
+        /// 穿在身上的那件占用装备槽，不占背包格。
         /// </summary>
-        public bool IsStackable => itemType != ItemType.Equipment;
+        public bool IsStackable => maxStack > 1;
     }
 }

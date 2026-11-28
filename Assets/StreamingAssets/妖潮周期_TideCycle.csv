@@ -1,0 +1,13 @@
+配置项,数值,说明
+autoFirstDelay,180,开局多少秒后自动入夜（0=不自动）
+manualOnly,0,1=只按 Y 键手动触发，0=自动循环
+daySeconds,240,一轮打完后的白天时长
+warnSeconds,15,入夜预警倒计时
+nightFade,1.2,压暗过渡秒
+nightAlpha,0.45,夜晚全屏压暗不透明度（0~1）
+waveGap,3,波次之间的间隔秒
+clearCooldown,120,妖潮结束后的休整时长
+waveTimeout,150,单波超时秒数（超时视为击退，防止卡波）
+rewardStones,200,通关额外灵石
+rewardItem,小还丹,通关物品名（空=不给）
+rewardItemCount,2,通关物品数量

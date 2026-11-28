@@ -77,12 +77,12 @@ namespace XiuXian.Craft
         readonly List<GameObject> panelRows = new List<GameObject>();
         float pollTimer;
 
-        static readonly Color PanelBg = new Color(0.045f, 0.055f, 0.075f, 0.985f);
-        static readonly Color RowBg = new Color(0.10f, 0.12f, 0.16f, 1f);
-        static readonly Color Gold = new Color(1f, 0.87f, 0.5f);
-        static readonly Color TextMain = new Color(0.93f, 0.91f, 0.83f);
-        static readonly Color COk = new Color(0.6f, 0.9f, 0.65f);
-        static readonly Color CFail = new Color(0.9f, 0.5f, 0.45f);
+        static readonly Color PanelBg = XiuXian.Core.UITheme.C("pal.panel_bg");
+        static readonly Color RowBg = XiuXian.Core.UITheme.C("pal.row_bg");
+        static readonly Color Gold = XiuXian.Core.UITheme.C("pal.gold");
+        static readonly Color TextMain = XiuXian.Core.UITheme.C("pal.text_main");
+        static readonly Color COk = XiuXian.Core.UITheme.C("ui.c213");
+        static readonly Color CFail = XiuXian.Core.UITheme.C("ui.c214");
 
         void Awake()
         {
@@ -106,11 +106,11 @@ namespace XiuXian.Craft
             pollTimer += Time.deltaTime;
             if (pollTimer >= 0.2f) { pollTimer = 0f; EnsurePlayer(); UpdateNearest(); }
 
-            if (Input.GetKeyDown(KeyCode.T))
+            if (XiuXian.Core.KeyBindings.Down("PanelCraft"))
             {
                 if (panel != null && panel.activeSelf) ClosePanel();
                 else if (nearestStation.HasValue) OpenStation(nearestStation.Value);
-                else XiuXian.UI.UIManager.Instance?.ShowNotification("走近「丹炉」或「器台」后按 T 炼制");
+                else XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("CRAFT_NeedStation", "走近「丹炉」或「器台」后按 {0} 炼制", XiuXian.Core.KeyBindings.Label("PanelCraft", "T")));
             }
         }
 
@@ -127,8 +127,8 @@ namespace XiuXian.Craft
         // ================= 工作台 =================
         void BuildStations()
         {
-            furnaceGO = MakeStation("Furnace_丹炉", FurnacePos, new Color(0.25f, 0.7f, 0.85f), "丹炉\n[T] 炼丹");
-            forgeGO = MakeStation("Forge_器台", ForgePos, new Color(0.85f, 0.5f, 0.2f), "器台\n[T] 炼器");
+            furnaceGO = MakeStation("Furnace_丹炉", FurnacePos, XiuXian.Core.UITheme.C("ui.c215"), "丹炉\n[T] 炼丹");
+            forgeGO = MakeStation("Forge_器台", ForgePos, XiuXian.Core.UITheme.C("ui.c216"), "器台\n[T] 炼器");
         }
 
         GameObject MakeStation(string name, Vector3 pos, Color col, string prompt)
@@ -154,7 +154,7 @@ namespace XiuXian.Craft
             tm.characterSize = 0.08f;
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
-            tm.color = new Color(1f, 0.9f, 0.6f);
+            tm.color = XiuXian.Core.UITheme.C("pal.text_title");
             return go;
         }
 
@@ -188,15 +188,26 @@ namespace XiuXian.Craft
         }
 
         // ================= 灵石强化（器台专属） =================
-        const int MaxEnhance = 10;
+        // 全部数值走 经济表_Economy.csv：上限、花费曲线、成功率曲线、掉级门槛
+        static int MaxEnhance { get { return XiuXian.Core.EconomyTable.Int("enhance_max_level", 10); } }
 
         /// <summary>下一级强化所需灵石。</summary>
-        public static int EnhanceCost(int currentLevel) =>
-            Mathf.RoundToInt(20f * Mathf.Pow(currentLevel + 1, 1.5f));
+        public static int EnhanceCost(int currentLevel)
+        {
+            float b = XiuXian.Core.EconomyTable.Value("enhance_cost_base", 20f);
+            float p = XiuXian.Core.EconomyTable.Value("enhance_cost_pow", 1.5f);
+            return Mathf.RoundToInt(b * Mathf.Pow(currentLevel + 1, p));
+        }
 
         /// <summary>下一级强化成功率（0~1）。</summary>
-        public static float EnhanceChance(int currentLevel) =>
-            Mathf.Clamp(0.95f - (currentLevel) * 0.08f, 0.20f, 0.95f);
+        public static float EnhanceChance(int currentLevel)
+        {
+            float b = XiuXian.Core.EconomyTable.Value("enhance_chance_base", 0.95f);
+            float per = XiuXian.Core.EconomyTable.Value("enhance_chance_per_level", 0.08f);
+            float min = XiuXian.Core.EconomyTable.Value("enhance_chance_min", 0.20f);
+            float max = XiuXian.Core.EconomyTable.Value("enhance_chance_max", 0.95f);
+            return Mathf.Clamp(b - currentLevel * per, min, max);
+        }
 
         /// <summary>强化当前穿戴的武器。</summary>
         public void EnhanceWeapon()
@@ -225,11 +236,13 @@ namespace XiuXian.Craft
                 inventory.SetEnhanceLevel(EquipmentSlot.Weapon, nl);
                 Notify($"强化成功！{weapon.equipmentName} 升至 +{nl}", true);
                 stats.OnStatsChanged?.Invoke();
+                XiuXian.Core.AudioSystem.Play("enhance");
+                if (Application.isPlaying) XiuXian.Core.AchievementSystem.Instance.OnEnhance(nl);
             }
             else
             {
-                // +7 及以下失败不降级（碎材料），+8 及以上失败掉 1 级
-                if (lv >= 8 && lv > 0)
+                // 失败掉级门槛来自 经济表_Economy.csv（默认 +8 及以上失败掉 1 级）
+                if (lv >= XiuXian.Core.EconomyTable.Int("enhance_downgrade_from_level", 8) && lv > 0)
                 {
                     int nl = lv - 1;
                     inventory.SetEnhanceLevel(EquipmentSlot.Weapon, nl);
@@ -245,9 +258,108 @@ namespace XiuXian.Craft
             RefreshPanel();
         }
 
+        // ================= 词条洗练（器台专属） =================
+        /// <summary>重掷当前武器的洗练词条（条数与消耗走 洗练配置_PolishConfig.csv）。</summary>
+        public void PolishWeapon()
+        {
+            if (inventory == null) return;
+            string msg;
+            if (!inventory.PolishEquip(EquipmentSlot.Weapon, out msg))
+            {
+                Notify(msg);
+                return;
+            }
+            stats?.OnStatsChanged?.Invoke();
+            XiuXian.Core.AudioSystem.Play("enhance");
+            RefreshPanel();
+        }
+
+        static string RarityName(EquipmentRarity r)
+        {
+            switch (r)
+            {
+                case EquipmentRarity.Common: return "凡品";
+                case EquipmentRarity.Uncommon: return "良品";
+                case EquipmentRarity.Rare: return "精品";
+                case EquipmentRarity.Epic: return "极品";
+                case EquipmentRarity.Legendary: return "仙品";
+                case EquipmentRarity.Mythic: return "神品";
+                default: return "未知";
+            }
+        }
+
+        /// <summary>器台面板的洗练行：显示武器词条、洗练费用与按钮。</summary>
+        void DrawPolishRow(ref float y)
+        {
+            var weapon = inventory != null ? inventory.GetEquipped(EquipmentSlot.Weapon) : null;
+            int rarity = weapon != null ? (int)weapon.rarity : 0;
+            int count = XiuXian.Core.PolishConfigTable.Count(rarity);
+            int cost = XiuXian.Core.PolishConfigTable.Cost(rarity);
+
+            var row = new GameObject("Row_Polish", typeof(RectTransform));
+            row.transform.SetParent(panelRowParent, false);
+            var rt = (RectTransform)row.transform;
+            rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, y);
+            rt.sizeDelta = new Vector2(0f, 104f);
+            row.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c218");
+
+            string info;
+            bool canDo;
+            string btnLabel;
+            if (weapon == null)
+            {
+                info = "<color=#FFDF9A>词条洗练 · 武器</color>\n<color=#FF9A9A>未装备武器，请先在背包穿戴一把武器。</color>";
+                canDo = false; btnLabel = "无武器";
+            }
+            else if (count <= 0)
+            {
+                info = $"<color=#FFDF9A>词条洗练 · 武器</color>\n<color=#8CE6F0>{weapon.equipmentName}</color>（{RarityName(weapon.rarity)}）没有可洗练词条";
+                canDo = false; btnLabel = "无词条";
+            }
+            else
+            {
+                long stone = stats != null ? stats.profile.spiritStones : 0;
+                canDo = stone >= cost;
+                string cur = weapon.GetPolishText();
+                info = "<color=#FFDF9A>词条洗练 · 武器</color>\n"
+                     + $"<color=#8CE6F0>{weapon.equipmentName}</color>（{RarityName(weapon.rarity)}，{count} 条词条）\n"
+                     + (string.IsNullOrEmpty(cur)
+                        ? "<color=#B9C0CC>当前无词条</color>"
+                        : $"当前 <color=#9CE6FF>{cur}</color>")
+                     + $"　费用 <color=#FFB86A>灵石 x{cost}</color>（持有 {stone}）";
+                btnLabel = canDo ? "洗练" : "灵石不足";
+            }
+
+            var infoText = MakeText(row.transform, "Info", info, 14, TextMain);
+            infoText.alignment = TextAnchor.MiddleLeft;
+            var irt = infoText.rectTransform;
+            irt.anchorMin = new Vector2(0f, 0f); irt.anchorMax = new Vector2(0.72f, 1f);
+            irt.offsetMin = new Vector2(16f, 6f); irt.offsetMax = new Vector2(0f, -6f);
+
+            var btnGO = new GameObject("PolishBtn", typeof(RectTransform));
+            btnGO.transform.SetParent(row.transform, false);
+            var brt = (RectTransform)btnGO.transform;
+            brt.anchorMin = new Vector2(0.74f, 0.5f); brt.anchorMax = new Vector2(0.98f, 0.5f);
+            brt.pivot = new Vector2(0.5f, 0.5f);
+            brt.offsetMin = new Vector2(0f, -26f); brt.offsetMax = new Vector2(0f, 26f);
+            var bimg = btnGO.AddComponent<Image>();
+            bimg.color = canDo ? XiuXian.Core.UITheme.C("pal.panel_teal") : XiuXian.Core.UITheme.C("pal.panel_warm");
+            var btn = btnGO.AddComponent<Button>();
+            btn.targetGraphic = bimg;
+            btn.interactable = canDo;
+            btn.onClick.AddListener(() => PolishWeapon());
+            var bt = MakeText(btnGO.transform, "L", btnLabel, 16, canDo ? COk : CFail);
+            bt.rectTransform.anchorMin = Vector2.zero; bt.rectTransform.anchorMax = Vector2.one;
+            bt.rectTransform.offsetMin = bt.rectTransform.offsetMax = Vector2.zero;
+
+            panelRows.Add(row);
+            y -= 112f;
+        }
+
         public void Craft(string recipeId)
-        {            CraftRecipe r = Find(recipeId);
-            if (r == null) return;
+        {            CraftRecipe r = Find(recipeId);            if (r == null) return;
             if (!nearestStation.HasValue || nearestStation.Value != r.station) { Notify("请走到对应工作台"); return; }
             if (!CanAfford(r)) { Notify("材料不足：" + r.MaterialsText()); return; }
 
@@ -388,10 +500,11 @@ namespace XiuXian.Craft
 
             float y = -8f;
 
-            // 器台顶部：灵石强化当前武器
+            // 器台顶部：灵石强化当前武器 / 词条洗练
             if (nearestStation.Value == CraftStation.Forge)
             {
                 DrawEnhanceRow(ref y);
+                DrawPolishRow(ref y);
             }
 
             foreach (var r in Recipes)
@@ -421,7 +534,7 @@ namespace XiuXian.Craft
                 brt.pivot = new Vector2(0.5f, 0.5f);
                 brt.offsetMin = new Vector2(0f, -22f); brt.offsetMax = new Vector2(0f, 22f);
                 var bimg = btnGO.AddComponent<Image>();
-                bimg.color = afford ? new Color(0.18f, 0.3f, 0.22f, 1f) : new Color(0.2f, 0.16f, 0.16f, 1f);
+                bimg.color = afford ? XiuXian.Core.UITheme.C("ui.c228") : XiuXian.Core.UITheme.C("pal.panel_warm");
                 var btn = btnGO.AddComponent<Button>();
                 btn.targetGraphic = bimg;
                 btn.interactable = afford;
@@ -459,7 +572,7 @@ namespace XiuXian.Craft
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, y);
             rt.sizeDelta = new Vector2(0f, 104f);
-            row.AddComponent<Image>().color = new Color(0.16f, 0.14f, 0.22f, 1f);
+            row.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c219");
 
             string info;
             bool canDo;
@@ -500,11 +613,11 @@ namespace XiuXian.Craft
             brt.pivot = new Vector2(0.5f, 0.5f);
             brt.offsetMin = new Vector2(0f, -26f); brt.offsetMax = new Vector2(0f, 26f);
             var bimg = btnGO.AddComponent<Image>();
-            bimg.color = canDo ? new Color(0.25f, 0.35f, 0.5f, 1f) : new Color(0.2f, 0.16f, 0.16f, 1f);
+            bimg.color = canDo ? XiuXian.Core.UITheme.C("ui.c220") : XiuXian.Core.UITheme.C("pal.panel_warm");
             var btn = btnGO.AddComponent<Button>();
             btn.targetGraphic = bimg;
             btn.interactable = canDo;
-            var bt = MakeText(btnGO.transform, "L", btnLabel, 15, canDo ? new Color(0.7f, 0.9f, 1f) : CFail);
+            var bt = MakeText(btnGO.transform, "L", btnLabel, 15, canDo ? XiuXian.Core.UITheme.C("ui.c031") : CFail);
             bt.rectTransform.anchorMin = Vector2.zero; bt.rectTransform.anchorMax = Vector2.one;
             bt.rectTransform.offsetMin = bt.rectTransform.offsetMax = Vector2.zero;
             btn.onClick.AddListener(() => EnhanceWeapon());

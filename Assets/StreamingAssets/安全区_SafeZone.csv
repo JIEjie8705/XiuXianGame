@@ -1,0 +1,5 @@
+ID,说明,值
+safe_center_x,安全区中心X,0
+safe_center_z,安全区中心Z,0
+safe_radius,安全区半径（米）,10
+grace_seconds,开局免仇恨秒数,5

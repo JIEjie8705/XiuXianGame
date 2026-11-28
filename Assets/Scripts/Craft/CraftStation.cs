@@ -45,11 +45,11 @@ namespace XiuXian.Craft
             // 面板打开时按F关闭
             if (craftPanel != null && craftPanel.activeSelf)
             {
-                if (Input.GetKeyDown(KeyCode.F)) craftPanel.SetActive(false);
+                if (XiuXian.Core.KeyBindings.Down("Interact")) craftPanel.SetActive(false);
                 return;
             }
             // 玩家站在合成站旁边按F打开
-            if (playerInRange && Input.GetKeyDown(KeyCode.F))
+            if (playerInRange && XiuXian.Core.KeyBindings.Down("Interact"))
             {
                 OpenCraftPanel();
             }
@@ -60,7 +60,7 @@ namespace XiuXian.Craft
             if (other.CompareTag("Player"))
             {
                 playerInRange = true;
-                UIManager.Instance?.ShowNotification($"按 F 在{stationName}合成");
+                UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("CRAFT_StationHint", "按 {0} 在{1}合成", XiuXian.Core.KeyBindings.Label("Interact", "F"), stationName));
             }
         }
 
@@ -119,7 +119,7 @@ namespace XiuXian.Craft
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
             rt.sizeDelta = new Vector2(500f, 400f);
-            craftPanel.AddComponent<Image>().color = new Color(0.08f, 0.09f, 0.12f, 0.98f);
+            craftPanel.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c033");
             craftPanel.SetActive(false);
         }
 
@@ -130,7 +130,7 @@ namespace XiuXian.Craft
                 Destroy(child.gameObject);
 
             // 标题
-            var title = CreateText(craftPanel.transform, "Title", $"{stationName} — 合成（F关闭）", 20, new Color(1f, 0.87f, 0.5f));
+            var title = CreateText(craftPanel.transform, "Title", $"{stationName} — 合成（F关闭）", 20, XiuXian.Core.UITheme.C("pal.gold"));
             var trt = (RectTransform)title.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f);
             trt.anchorMax = new Vector2(1f, 1f);
@@ -162,7 +162,7 @@ namespace XiuXian.Craft
                 rrt.sizeDelta = new Vector2(0, 40f);
 
                 var rowImg = row.AddComponent<Image>();
-                rowImg.color = canCraft ? new Color(0.15f, 0.2f, 0.15f, 1f) : new Color(0.15f, 0.15f, 0.15f, 1f);
+                rowImg.color = canCraft ? XiuXian.Core.UITheme.C("ui.c211") : XiuXian.Core.UITheme.C("ui.c212");
 
                 var label = CreateText(row.transform, "Label", $"{recipe.resultName}  ←  {matText}", 14, canCraft ? Color.white : Color.gray);
                 label.rectTransform.anchorMin = new Vector2(0f, 0f);
@@ -222,7 +222,7 @@ namespace XiuXian.Craft
             if (result != null)
             {
                 inv.AddItem(result, 1);
-                UIManager.Instance?.ShowNotification($"合成成功：{recipe.resultName}");
+                UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("CRAFT_Success", "合成成功：{0}", recipe.resultName));
             }
             else
             {

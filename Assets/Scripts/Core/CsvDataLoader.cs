@@ -173,6 +173,8 @@ namespace XiuXian.Core
                 };
                 eq.requiredRealm = ParseRealm(cols[7]);
                 eq.requiredLevel = 1;
+                // 第10列：套装ID（套装表_Set.csv），空表示不属于套装
+                if (cols.Length > 9) eq.setId = cols[9].Trim();
                 eq.description = $"品级 {cols[3]}　出处 {cols[8]}";
 
                 // 同时生成一个"装备物品"，让玩家能在背包里穿戴
@@ -181,9 +183,13 @@ namespace XiuXian.Core
                 item.itemName = name;
                 item.itemType = ItemType.Equipment;
                 item.linkedEquipment = eq;
-                item.maxStack = 1;
+                item.maxStack = 99;   // 同种装备可堆叠，穿在身上的那件占装备槽不占背包格
                 item.description = eq.description;
-                item.buyPrice = Mathf.Max(10, (int)(eq.baseBonus.attack * 20 + eq.baseBonus.defense * 10));
+                // 装备定价：公式系数在 经济表_Economy.csv（price_atk_ratio / price_def_ratio / price_min）
+                float atkR = EconomyTable.Value("price_atk_ratio", 20f);
+                float defR = EconomyTable.Value("price_def_ratio", 10f);
+                int minPrice = EconomyTable.Int("price_min", 10);
+                item.buyPrice = Mathf.Max(minPrice, Mathf.RoundToInt(eq.baseBonus.attack * atkR + eq.baseBonus.defense * defR));
 
                 db.Add(item);
                 n++;
@@ -331,14 +337,14 @@ namespace XiuXian.Core
                 item.itemName = name;
                 item.description = effect;
                 item.maxStack = 99;
-                item.buyPrice = 100;
+                item.buyPrice = EconomyTable.Int("price_default_buy", 100);
 
                 // 按分类映射
                 switch (cat)
                 {
                     case "材料":
                         item.itemType = ItemType.Material;
-                        if (name == "灵石") { item.buyPrice = 50; }
+                        if (name == "灵石") { item.buyPrice = EconomyTable.Int("price_spirit_stone", 50); }
                         break;
                     case "任务":
                         item.itemType = ItemType.QuestItem;
@@ -355,7 +361,7 @@ namespace XiuXian.Core
                         acc.description = effect;
                         item.itemType = ItemType.Equipment;
                         item.linkedEquipment = acc;
-                        item.maxStack = 1;
+                        item.maxStack = 99;   // 同种装备可堆叠，穿在身上的那件占装备槽不占背包格
                         break;
                     case "符箓":
                         item.itemType = ItemType.Consumable;

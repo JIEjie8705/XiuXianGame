@@ -15,7 +15,7 @@ namespace XiuXian.Cultivation
 
         [Header("修炼设置")]
         public bool isMeditating = false;           // 是否正在打坐修炼
-        public float baseCultivationRate = 10f;     // 基础修炼速度（修为/秒）
+        public float baseCultivationRate = XiuXian.Core.GrowthTable.Value("meditation_rate", 10f);     // 基础修炼速度（修为/秒，来自 成长表_Growth.csv）
 
         [Header("境界配置表（按境界顺序拖入）")]
         public CultivationRealmData[] realmDataArray;
@@ -33,20 +33,27 @@ namespace XiuXian.Cultivation
             if (characterStats == null)
                 characterStats = GetComponent<CharacterStats>();
             profile = characterStats.profile;
+
+            // 打坐速率以 成长表_Growth.csv 为唯一来源：预制体/场景里序列化的旧值（曾写死 50）不再生效
+            baseCultivationRate = XiuXian.Core.GrowthTable.Value("meditation_rate", baseCultivationRate);
         }
 
         private void Update()
         {
-            // 打坐修炼：基础速率 × 综合修炼速度（含悟道丹等 Buff 临时加成）
+            // 打坐修炼：基础速率 × 综合修炼速度（含悟道丹等 Buff 临时加成）× 灵根修炼倍率
             if (isMeditating)
             {
-                float rate = baseCultivationRate * characterStats.FinalCultivationSpeed;
+                float rootMul = XiuXian.Core.RootTable.CultSpeedMul(profile.rootId);
+                // 天候倍率：雷雨/灵脉喷发等天气加成（天候表_Weather.csv）
+                float weatherMul = XiuXian.World.WeatherSystem.CultSpeedMul;
+                float vipMul = 1f + XiuXian.Vip.VipSystem.MeditationBonus;
+                float rate = baseCultivationRate * characterStats.FinalCultivationSpeed * rootMul * weatherMul * vipMul;
                 long gain = (long)Mathf.Max(1f, rate * Time.deltaTime);
                 AddCultivationPoints(gain);
             }
 
             // 按 M 键切换打坐
-            if (Input.GetKeyDown(KeyCode.M))
+            if (XiuXian.Core.KeyBindings.Down("PanelMeditate"))
             {
                 ToggleMeditation();
             }
@@ -62,6 +69,18 @@ namespace XiuXian.Cultivation
             isMeditating = !isMeditating;
             OnMeditationChanged?.Invoke(isMeditating);
             Debug.Log(isMeditating ? "[修炼] 开始打坐修炼..." : "[修炼] 停止修炼");
+        }
+
+        /// <summary>
+        /// 入定被打断（受击/翻身等），带一句提示，避免玩家以为修为卡住
+        /// </summary>
+        public void InterruptMeditation()
+        {
+            if (!isMeditating) return;
+            isMeditating = false;
+            OnMeditationChanged?.Invoke(false);
+            XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("CULT_Interrupted", "受到攻击，入定被打断！（按 {0} 重新打坐）", XiuXian.Core.KeyBindings.Label("PanelMeditate", "M")));
+            Debug.Log("[修炼] 受击打断打坐");
         }
 
         /// <summary>
@@ -165,9 +184,11 @@ namespace XiuXian.Cultivation
                 if (!survived)
                 {
                     Debug.Log("[渡劫] 渡劫失败！部分经验散失...");
-                    profile.realmExp = (long)(profile.realmExp * 0.5f);
+                    // 失败后保留多少经验，来自 成长表_Growth.csv
+                    profile.realmExp = (long)(profile.realmExp * XiuXian.Core.GrowthTable.Value("tribulation_fail_keep", 0.5f));
                     profile.level = profile.GetRealmLevel();
                     characterStats.OnStatsChanged?.Invoke();
+                    CultivationFx.PlayRealmBreakthrough((int)profile.realm + 1, false);
                     return false;
                 }
             }
@@ -204,6 +225,11 @@ namespace XiuXian.Cultivation
                 Debug.Log($"[突破成功] 恭喜踏入 {profile.GetRealmName()}！当前 {profile.level}/9 级（总等级 {totalLv}）" +
                           (profile.realmExp > 0 ? $"，结余经验 {profile.realmExp}" : ""));
                 OnRealmChanged?.Invoke();
+                XiuXian.Core.AudioSystem.Play("breakthrough");
+                // 目标境界的演出：镜头推近 + 天雷 + 顿帧 + 光柱（参数来自 境界演出表_RealmFx.csv）
+                CultivationFx.PlayRealmBreakthrough((int)profile.realm, true);
+                if (Application.isPlaying && characterStats != null && characterStats.CompareTag("Player"))
+                    XiuXian.Core.AchievementSystem.Instance.OnRealm(profile.realm);
                 return true;
             }
             else
@@ -222,10 +248,10 @@ namespace XiuXian.Cultivation
         /// </summary>
         private bool AttemptTribulation(CultivationRealmData realmData)
         {
-            // 渡劫成功率 = 基础50% + (等级加成) + (境界加成)
-            float tribulationChance = 0.5f;
-            tribulationChance += profile.level * 0.005f;
-            tribulationChance += (int)profile.realm * 0.05f;
+            // 渡劫成功率 = 基础 + (等级加成) + (境界加成)，三个系数来自 成长表_Growth.csv
+            float tribulationChance = XiuXian.Core.GrowthTable.Value("tribulation_base", 0.5f);
+            tribulationChance += profile.level * XiuXian.Core.GrowthTable.Value("tribulation_per_level", 0.005f);
+            tribulationChance += (int)profile.realm * XiuXian.Core.GrowthTable.Value("tribulation_per_realm", 0.05f);
             tribulationChance = Mathf.Clamp01(tribulationChance);
 
             Debug.Log($"[渡劫] 成功率: {tribulationChance * 100:F0}%");
@@ -250,6 +276,38 @@ namespace XiuXian.Cultivation
             characterStats.OnStatsChanged?.Invoke();
             characterStats.OnHealthChanged?.Invoke();
             characterStats.OnManaChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// GM 测试：直接把境界提升一档（跳经验/渡劫判定，但走完整加成与境界演出）。
+        /// </summary>
+        public bool DebugAdvanceRealm()
+        {
+            if (characterStats != null) profile = characterStats.profile;
+            if (profile == null) return false;
+            if (profile.realm >= CultivationRealm.Immortal)
+            {
+                Debug.Log("[GM] 已是最高境界（仙人），无法继续提升");
+                return false;
+            }
+            var nextData = GetNextRealmData();
+            if (nextData == null)
+            {
+                Debug.Log("[GM] 找不到下一境界配置");
+                return false;
+            }
+
+            profile.realm++;
+            profile.stage = RealmStage.Early;
+            profile.level = 1;
+            profile.realmExp = 0;
+            ApplyRealmBonus(nextData);
+
+            OnRealmChanged?.Invoke();
+            OnStageChanged?.Invoke();
+            Debug.Log($"[GM] 境界直接提升为 {profile.GetRealmName()}（跳过经验与渡劫判定）");
+            CultivationFx.PlayRealmBreakthrough((int)profile.realm, true);
+            return true;
         }
 
         // ================== 查询接口 ==================
@@ -297,7 +355,7 @@ namespace XiuXian.Cultivation
         public float GetCultivationRate()
         {
             if (!isMeditating) return 0f;
-            return baseCultivationRate * characterStats.FinalCultivationSpeed;
+            return baseCultivationRate * characterStats.FinalCultivationSpeed * (1f + XiuXian.Vip.VipSystem.MeditationBonus);
         }
 
         /// <summary>

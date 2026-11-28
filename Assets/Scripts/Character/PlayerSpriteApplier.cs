@@ -17,6 +17,11 @@ namespace XiuXian.Character
 
         void Start()
         {
+            // 暂时关闭玩家2D贴图，先不加载
+            enabled = false;
+            return;
+            // 下面是原来的贴图代码，先注释掉
+            /*
             tex = Resources.Load<Texture2D>("Art/Characters/player_sprite");
             if (tex == null)
             {
@@ -30,14 +35,13 @@ namespace XiuXian.Character
             spriteObj.transform.localPosition = Vector3.zero;
             sr = spriteObj.AddComponent<SpriteRenderer>();
             sr.sortingOrder = 10;
-            // 大小合适，面向相机
             spriteObj.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
-            // 面片面向前方（Z轴）
             spriteObj.transform.localRotation = Quaternion.Euler(0, 0, 0);
             var rend = GetComponent<Renderer>();
             if (rend != null) rend.enabled = false;
             UpdateFrame();
             Debug.Log("[玩家精灵] 应用成功，开始行走动画");
+            */
         }
 
         void Update()

@@ -46,9 +46,9 @@ namespace XiuXian.World
                 id = "m_ice", title = "寒潭冰谷", hint = "12 级以下慎入",
                 monsterName = "冰魄狼",
                 origin = new Vector3(2000f, 0f, 0f), groundScale = 5f,
-                groundColor = new Color(0.62f, 0.78f, 0.9f),
-                monsterColor = new Color(0.45f, 0.7f, 0.95f),
-                portalColor = new Color(0.35f, 0.75f, 1f),
+                groundColor = XiuXian.Core.UITheme.C("ui.c101"),
+                monsterColor = XiuXian.Core.UITheme.C("ui.c102"),
+                portalColor = XiuXian.Core.UITheme.C("ui.c103"),
                 count = 8, level = 12, hp = 260f, atk = 26f, def = 10f, spd = 4.5f, scale = 0.9f,
                 exp = 320, stone = 160, cult = 200,
                 portalOnMain = new Vector3(-14f, 1f, -4f),
@@ -58,7 +58,7 @@ namespace XiuXian.World
                     Dr("破境丹", 0.2f, 1, 1), Dr("纳戒", 0.15f, 1, 1),
                 },
                 bossName = "冰熊王", bossHpMul = 7f, bossAtkMul = 2.5f, bossScale = 2.0f,
-                bossColor = new Color(0.7f, 0.9f, 1f),
+                bossColor = XiuXian.Core.UITheme.C("ui.c031"),
                 bossDrops = new[]
                 {
                     Dr("青锋剑", 1.0f, 1, 1), Dr("聚灵丹", 0.8f, 1, 2),
@@ -70,9 +70,9 @@ namespace XiuXian.World
                 id = "m_lava", title = "熔岩地穴", hint = "16 级以下慎入",
                 monsterName = "炎魔",
                 origin = new Vector3(2000f, 0f, 400f), groundScale = 5f,
-                groundColor = new Color(0.45f, 0.2f, 0.14f),
-                monsterColor = new Color(0.95f, 0.42f, 0.15f),
-                portalColor = new Color(1f, 0.5f, 0.2f),
+                groundColor = XiuXian.Core.UITheme.C("ui.c104"),
+                monsterColor = XiuXian.Core.UITheme.C("ui.c105"),
+                portalColor = XiuXian.Core.UITheme.C("ui.c106"),
                 count = 8, level = 16, hp = 520f, atk = 36f, def = 16f, spd = 3.0f, scale = 1.2f,
                 exp = 520, stone = 260, cult = 350,
                 portalOnMain = new Vector3(14f, 1f, -4f),
@@ -83,7 +83,7 @@ namespace XiuXian.World
                     Dr("灵石", 0.5f, 10, 20),
                 },
                 bossName = "熔岩魔君", bossHpMul = 8f, bossAtkMul = 2.8f, bossScale = 2.2f,
-                bossColor = new Color(1f, 0.55f, 0.2f),
+                bossColor = XiuXian.Core.UITheme.C("ui.c025"),
                 bossDrops = new[]
                 {
                     Dr("灵玉坠", 1.0f, 1, 1), Dr("悟道丹", 0.8f, 1, 2),
@@ -121,12 +121,12 @@ namespace XiuXian.World
             if (playerGO == null) return;
             if (playerStats != null && playerStats.profile != null && playerStats.profile.currentHealth <= 0f) return;
 
-            if (Input.GetKeyDown(KeyCode.R))
+            if (XiuXian.Core.KeyBindings.Down("Transfer"))
             {
                 var ui = XiuXian.UI.UIManager.Instance;
                 if (ui != null && ui.IsPaused) return;
 
-                Portal best = null; float bestDist = 4.5f;
+                Portal best = null; float bestDist = XiuXian.Core.InteractTable.Dist("submap_portal", 4.5f);
                 foreach (var p in portals)
                 {
                     if (p.tf == null) continue;
@@ -134,7 +134,7 @@ namespace XiuXian.World
                     if (d <= bestDist) { bestDist = d; best = p; }
                 }
                 if (best != null) Travel(best);
-                else ui?.ShowNotification("走近「传送阵」后按 R 出发（村口左右各一座）");
+                else ui?.ShowNotification(XiuXian.Core.TextTable.Format("SUB_NeedPortal", "走近「传送阵」后按 {0} 出发（村口左右各一座）", XiuXian.Core.KeyBindings.Label("Transfer", "R")));
             }
         }
 
@@ -157,34 +157,35 @@ namespace XiuXian.World
                 portals.Add(new Portal { tf = p.transform, destination = m.origin + EntryOffset(m), label = m.title, mapKey = KeyOf(m.origin) });
             }
             BuildQuestNpcs();
-            XiuXian.UI.UIManager.Instance?.ShowNotification("村口新设两座传送阵，走近按 R 出发（寒潭冰谷/熔岩地穴）；旁侧长老可接新任务");
+            XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("SUB_PortalsBuilt", "村口新设两座传送阵，走近按 {0} 出发（寒潭冰谷/熔岩地穴）；旁侧长老可接新任务", XiuXian.Core.KeyBindings.Label("Transfer", "R")));
         }
 
-        /// <summary>在村口两座传送阵旁立任务 NPC（冰原长老 / 火地使者），挂 ElderNPC 交互。</summary>
+        /// <summary>在村口两座传送阵旁立任务 NPC（全部由角色表驱动）</summary>
         void BuildQuestNpcs()
         {
-            SpawnQuestNpc("冰原长老", new Vector3(-11.5f, 1f, -4f),
-                new Color(0.6f, 0.85f, 1f),
-                new[] { "q_side_ice_wolf", "q_boss_ice" });
-            SpawnQuestNpc("火地使者", new Vector3(11.5f, 1f, -4f),
-                new Color(1f, 0.6f, 0.35f),
-                new[] { "q_side_lava_fire", "q_boss_lava" });
+            var rows = XiuXian.Core.CharacterTable.InRegion(XiuXian.Core.GameManager.HomeRegion, "长老NPC");
+            if (rows.Count == 0)
+            {
+                Debug.LogWarning("[子图] 角色表里没有「新手村」的长老NPC配置，跳过任务NPC");
+                return;
+            }
+            foreach (var r in rows) SpawnQuestNpc(r);
         }
 
-        void SpawnQuestNpc(string name, Vector3 pos, Color robe, string[] questIds)
+        void SpawnQuestNpc(XiuXian.Core.CharacterRow r)
         {
-            if (GameObject.Find(name) != null) return;
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = name;
-            go.transform.position = pos;
-            go.transform.localScale = new Vector3(1f, 1.2f, 1f);
-            var mat = new Material(Shader.Find("Standard"));
-            mat.color = robe;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            // NPC 不挡路（保留碰撞但不跟怪物 AI 混淆）
-            var npc = go.AddComponent<ElderNPC>();
-            npc.questIds = questIds;
-            npc.interactRange = 6f;
+            if (GameObject.Find(r.name) != null) return;
+            var go = XiuXian.Core.MonsterFactory.Create(
+                r.name, XiuXian.Core.UITheme.C("pal.fx_ice"), new Vector3(r.x, r.y, r.z), 1.9f * r.bodyScale);
+            go.name = r.name;
+
+            var col = go.GetComponent<Collider>();
+            if (col != null) col.isTrigger = true;
+
+            var npc = go.AddComponent<XiuXian.Npc.ElderNPC>();
+            npc.questIds = string.IsNullOrEmpty(r.param) ? new string[0] : r.param.Split('|');
+            npc.interactRange = XiuXian.Core.InteractTable.Dist("interact_elder", 6f);
+            Debug.Log($"[子图] 任务NPC {r.name} 已就位 at ({r.x},{r.z})，任务链 {r.param}");
         }
 
         static Vector3 EntryOffset(MapDef m) => new Vector3(0f, 1f, -m.groundScale * 3.5f + 2f); // 子图入口（近侧）
@@ -214,6 +215,7 @@ namespace XiuXian.World
             tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
             tm.color = Color.white;
             return go;
+            XiuXian.World.StandeeArt.Flat(go, "chuansongzhen", 4.6f);   // 贴地法阵美术（原圆柱隐藏）
         }
 
         // ================= 传送 =================
@@ -233,7 +235,10 @@ namespace XiuXian.World
             var cam = UnityEngine.Camera.main != null
                 ? UnityEngine.Camera.main.GetComponent<XiuXian.Camera.CameraController>() : null;
             if (cam != null) cam.transform.position = dest - cam.transform.forward * cam.distance;
-            XiuXian.UI.UIManager.Instance?.ShowNotification(p.label == null ? "已回到青石村" : "抵达「" + p.label + "」（回程传送阵按 R）");
+            XiuXian.UI.UIManager.Instance?.ShowNotification(p.label == null
+                ? XiuXian.Core.TextTable.Get("SUB_BackHome", "已回到青石村")
+                : XiuXian.Core.TextTable.Format("SUB_Arrived", "抵达「{0}」（回程传送阵按 {1}）", p.label, XiuXian.Core.KeyBindings.Label("Transfer", "R")));
+            XiuXian.Core.AudioSystem.Play("portal");
             // 换图自动存档
             XiuXian.Core.GameManager.Instance?.AutoSave();
         }
@@ -278,7 +283,7 @@ namespace XiuXian.World
                 float half = m.groundScale * 5f;   // Plane 基础 100x100 → 半幅 = scale*5
                 var wallRoot = new GameObject("SubBounds_" + key);
                 var wallMat = new Material(Shader.Find("Standard"));
-                wallMat.color = new Color(0.5f, 0.5f, 0.5f, 0f);
+                wallMat.color = XiuXian.Core.UITheme.C("ui.c043");
                 var ws = new (Vector3 pos, Vector3 scale)[]
                 {
                     (m.origin + new Vector3(0f, 5f,  half), new Vector3(half * 2f + 4f, 10f, 4f)),
@@ -302,7 +307,7 @@ namespace XiuXian.World
                 // 回程传送阵：放在入口旁（保持 6.5 米以上，避免刚落点就能误触回程）
                 var entry = m.origin + EntryOffset(m);
                 var back = MakePortalStatic("返回青石村\n[R] 回村", entry + new Vector3(6.5f, 0f, 0f),
-                    new Color(0.95f, 0.9f, 0.6f));
+                    XiuXian.Core.UITheme.C("ui.c192"));
                 // 回程目的地在运行时登记（见 RegisterReturnPortals）
                 back.name = "PortalReturn_" + key;
             }
@@ -331,6 +336,7 @@ namespace XiuXian.World
             tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
             tm.color = Color.white;
             return go;
+            XiuXian.World.StandeeArt.Flat(go, "chuansongzhen", 4.6f);   // 贴地法阵美术（原圆柱隐藏）
         }
 
         static string KeyOf(Vector3 pos) => pos.x.ToString("F0") + "_" + pos.z.ToString("F0");
@@ -346,109 +352,127 @@ namespace XiuXian.World
             }
         }
 
-        // ================= 子图怪物 =================
+        // ================= 子图怪物（角色表驱动） =================
         void SpawnMonsters(MapDef m)
         {
             if (m == null) return;
-            var root = new GameObject("SubMonsters_" + KeyOf(m.origin));
-            for (int i = 0; i < m.count; i++)
+            var rows = XiuXian.Core.CharacterTable.InRegion(m.title, "子图怪");
+            if (rows.Count == 0)
             {
-                var mon = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                mon.name = m.monsterName;
-                mon.tag = "Monster";
-                mon.transform.SetParent(root.transform, false);
-                float ang = i * 360f / m.count * Mathf.Deg2Rad;
-                float r = 6f + (i % 3) * 4f;
-                mon.transform.position = m.origin + new Vector3(Mathf.Cos(ang) * r, m.scale, Mathf.Sin(ang) * r);
-                mon.transform.localScale = Vector3.one * m.scale;
-                var mat = new Material(Shader.Find("Standard"));
-                mat.color = m.monsterColor;
-                mon.GetComponent<Renderer>().sharedMaterial = mat;
-
-                var mrb = mon.AddComponent<Rigidbody>();
-                mrb.mass = 1f;
-                var st = mon.AddComponent<CharacterStats>();
-                st.profile = new CharacterProfile
-                {
-                    characterName = m.monsterName,
-                    level = m.level,
-                    maxHealth = m.hp, currentHealth = m.hp,
-                    maxMana = 0f, currentMana = 0f,
-                    attack = m.atk, defense = m.def, speed = m.spd,
-                };
-                var ai = mon.AddComponent<MonsterAI>();
-                ai.patrolRadius = 8f;
-                ai.detectRange = 10f;
-                ai.attackRange = 2.6f;
-                ai.attackDamage = m.atk;
-                ai.attackCooldown = 2.2f;
-                ai.moveSpeed = m.spd;
-                ai.expReward = m.exp;
-                ai.spiritStoneReward = m.stone;
-                ai.cultivationReward = m.cult;
-                ai.drops = m.drops;
-                // CSV 掉落表标签：按图等级映射副本场景
-                ai.sceneTag = m.id == "m_ice" ? "筑基副本" : "结丹副本";
-                ai.dropType = "normal";
+                Debug.LogWarning($"[子图] 角色表里没有「{m.title}」的小怪配置");
+                return;
             }
+
+            var root = new GameObject("SubMonsters_" + KeyOf(m.origin));
+            foreach (var r in rows)
+            {
+                for (int i = 0; i < r.count; i++)
+                {
+                    float ang = i * 360f / Mathf.Max(1, r.count) * Mathf.Deg2Rad;
+                    float rr = 6f + (i % 3) * 4f;
+                    Vector3 pos = new Vector3(r.x, r.y, r.z) + new Vector3(Mathf.Cos(ang) * rr, 0f, Mathf.Sin(ang) * rr);
+
+                    var mon = XiuXian.Core.MonsterFactory.Create(r.name, m.monsterColor, pos, 1.9f * r.bodyScale);
+                    mon.name = r.name;
+                    mon.transform.SetParent(root.transform, true);
+
+                    var mrb = mon.GetComponent<Rigidbody>();
+                    if (mrb == null) mrb = mon.AddComponent<Rigidbody>();
+                    mrb.mass = 1f;
+
+                    var st = mon.GetComponent<CharacterStats>();
+                    if (st == null) st = mon.AddComponent<CharacterStats>();
+                    st.profile = new CharacterProfile
+                    {
+                        characterName = r.name,
+                        level = r.level,
+                        maxHealth = r.hp, currentHealth = r.hp,
+                        maxMana = 0f, currentMana = 0f,
+                        attack = r.atk, defense = r.def, speed = r.moveSpeed,
+                    };
+                    st.element = r.element;
+                    var ai = mon.AddComponent<MonsterAI>();
+                    ai.patrolRadius = 8f;
+                    ai.detectRange = 10f;
+                    ai.attackRange = 2.6f;
+                    ai.attackDamage = r.atk;
+                    ai.attackCooldown = 2.2f;
+                    ai.moveSpeed = r.moveSpeed;
+                    ai.expReward = r.exp;
+                    ai.spiritStoneReward = r.exp / 2;
+                    ai.cultivationReward = r.exp / 2;
+                    if (r.respawn > 0f) ai.respawnDelay = r.respawn;
+                    ai.sceneTag = m.id == "m_ice" ? "筑基副本" : "结丹副本";
+                    ai.dropType = "normal";
+                }
+            }
+            Debug.Log($"[子图] {m.title} 生成了 {rows.Count} 种小怪（角色表驱动）");
         }
 
-        // ================= 图主 Boss =================
+        // ================= 图主 Boss（角色表驱动） =================
         void SpawnBoss(MapDef m)
         {
-            if (m == null || string.IsNullOrEmpty(m.bossName)) return;
+            if (m == null) return;
+            var rows = XiuXian.Core.CharacterTable.InRegion(m.title, "子图Boss");
+            if (rows.Count == 0)
+            {
+                Debug.LogWarning($"[子图] 角色表里没有「{m.title}」的图主配置");
+                return;
+            }
+
             var root = GameObject.Find("SubMonsters_" + KeyOf(m.origin));
             if (root == null) root = new GameObject("SubMonsters_" + KeyOf(m.origin));
 
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = m.bossName;
-            go.tag = "Monster";
-            go.transform.SetParent(root.transform, false);
-            // 刷在地图中心稍远处，避免和小怪扎堆
-            go.transform.position = m.origin + new Vector3(0f, m.bossScale, 3.5f);
-            go.transform.localScale = Vector3.one * m.bossScale;
-            var mat = new Material(Shader.Find("Standard"));
-            mat.color = m.bossColor;
-            mat.EnableKeyword("_EMISSION");
-            mat.SetColor("_EmissionColor", m.bossColor * 0.3f);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-
-            var rb = go.AddComponent<Rigidbody>();
-            rb.mass = 3f;
-            var st = go.AddComponent<CharacterStats>();
-            float hp = m.hp * m.bossHpMul;
-            float atk = m.atk * m.bossAtkMul;
-            st.profile = new CharacterProfile
+            foreach (var r in rows)
             {
-                characterName = m.bossName,
-                level = m.level + 3,
-                maxHealth = hp, currentHealth = hp,
-                maxMana = 0f, currentMana = 0f,
-                attack = atk, defense = m.def * 1.5f, speed = m.spd * 0.9f,
-            };
-            var ai = go.AddComponent<MonsterAI>();
-            ai.patrolRadius = 4f;
-            ai.detectRange = 16f;
-            ai.attackRange = 3.2f;
-            ai.attackDamage = atk;
-            ai.attackCooldown = 2.0f;
-            ai.moveSpeed = m.spd * 1.05f;
-            ai.expReward = m.exp * 8;
-            ai.spiritStoneReward = m.stone * 5;
-            ai.cultivationReward = m.cult * 5;
-            ai.drops = m.bossDrops;
-            ai.sceneTag = m.id == "m_ice" ? "筑基副本" : "结丹副本";
-            ai.dropType = "boss";
+                var go = XiuXian.Core.MonsterFactory.Create(
+                    r.name, m.bossColor, new Vector3(r.x, r.y, r.z), 1.9f * r.bodyScale);
+                go.name = r.name;
+                go.transform.SetParent(root.transform, true);
 
-            // 叠 BossAI：蓄力冲锋 / 半血召唤 / 残血狂暴
-            var boss = go.AddComponent<BossAI>();
-            boss.minionName = m.monsterName;
-            boss.minionHp = m.hp * 0.6f;
-            boss.minionAtk = m.atk * 0.8f;
-            boss.summonCount = 2;
+                var rb = go.GetComponent<Rigidbody>();
+                if (rb == null) rb = go.AddComponent<Rigidbody>();
+                rb.mass = 3f;
 
-            Debug.Log($"[子图] {m.title} 图主 {m.bossName} 已降临（HP {hp:F0}）");
-            XiuXian.UI.UIManager.Instance?.ShowNotification($"⚠ {m.title} 深处传来图主「{m.bossName}」的气息……");
+                var st = go.GetComponent<CharacterStats>();
+                if (st == null) st = go.AddComponent<CharacterStats>();
+                st.profile = new CharacterProfile
+                {
+                    characterName = r.name,
+                    level = r.level,
+                    maxHealth = r.hp, currentHealth = r.hp,
+                    maxMana = 0f, currentMana = 0f,
+                    attack = r.atk, defense = r.def, speed = r.moveSpeed,
+                };
+                st.element = r.element;
+                var ai = go.AddComponent<MonsterAI>();
+                ai.patrolRadius = 4f;
+                ai.detectRange = 16f;
+                ai.attackRange = 3.2f;
+                ai.attackDamage = r.atk;
+                ai.attackCooldown = 2.0f;
+                ai.moveSpeed = r.moveSpeed;
+                ai.expReward = r.exp;
+                ai.spiritStoneReward = r.exp / 2;
+                ai.cultivationReward = r.exp / 2;
+                if (r.respawn > 0f) ai.respawnDelay = r.respawn;
+                ai.sceneTag = m.id == "m_ice" ? "筑基副本" : "结丹副本";
+                ai.dropType = "boss";
+
+                // 叠 BossAI：蓄力冲锋 / 半血召唤 / 残血狂暴；召唤物取本图小怪配置
+                var boss = go.AddComponent<BossAI>();
+                var minions = XiuXian.Core.CharacterTable.InRegion(m.title, "子图怪");
+                if (minions.Count > 0)
+                {
+                    boss.minionName = minions[0].name;
+                    boss.minionHp = minions[0].hp * 0.6f;
+                    boss.minionAtk = minions[0].atk * 0.8f;
+                }
+                boss.summonCount = 2;
+
+                Debug.Log($"[子图] {m.title} 图主 {r.name} 已降临（HP {r.hp:F0}）");
+                XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("SUB_BossAura", "⚠ {0} 深处传来图主「{1}」的气息……", m.title, r.name));
+            }
         }
 
         void Start()

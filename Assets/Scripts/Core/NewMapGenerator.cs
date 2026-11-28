@@ -35,8 +35,26 @@ namespace XiuXian.Core
             ground.transform.position = Vector3.zero;
             ground.transform.localScale = new Vector3(10f, 1f, 10f);
             var grend = ground.GetComponent<Renderer>();
-            grend.sharedMaterial = new Material(Shader.Find("Standard"));
-            grend.sharedMaterial.color = new Color(0.3f, 0.5f, 0.3f);
+            // 地面贴图跟着 地图表_Map.csv 走：表里查不到这个名字（副本/秘境名）就用野外默认地表，
+            // 换图只需要换 StreamingAssets/Maps/terrain 里的文件或改表，不用改代码
+            var look = MapVisualConfig.LoadMapRow(mapName);
+            if (look == null || string.IsNullOrEmpty(look.texLow)) look = MapVisualConfig.LoadMapRow("MAP002");
+            var groundTex = look != null ? MapSurface.Load(look.texLow) : null;
+            var gmat = new Material(Shader.Find("Standard"));
+            if (groundTex != null)
+            {
+                gmat.mainTexture = groundTex;
+                gmat.color = Color.white;
+                float tileMeters = look != null && look.tile > 0f ? look.tile : 14f;
+                float spanMeters = ground.transform.localScale.x * 10f;   // Unity Plane 原始边长 10 米
+                float repeat = spanMeters / Mathf.Max(1f, tileMeters);
+                gmat.mainTextureScale = new Vector2(repeat, repeat);
+            }
+            else
+            {
+                gmat.color = XiuXian.Core.UITheme.C("ui.c029");
+            }
+            grend.sharedMaterial = gmat;
             // 生成几个装饰圆柱
             for (int i = 0; i < 5; i++)
             {
@@ -47,7 +65,7 @@ namespace XiuXian.Core
                 deco.transform.localScale = new Vector3(0.5f, 2f, 0.5f);
                 var drend = deco.GetComponent<Renderer>();
                 drend.sharedMaterial = new Material(Shader.Find("Standard"));
-                drend.sharedMaterial.color = new Color(0.5f, 0.3f, 0.2f);
+                drend.sharedMaterial.color = XiuXian.Core.UITheme.C("ui.c208");
             }
         }
 

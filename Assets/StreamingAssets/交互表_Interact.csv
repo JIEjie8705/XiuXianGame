@@ -1,0 +1,7 @@
+ID,说明,距离
+interact_merchant,商人对话/交易可交互距离,6
+interact_elder,长老对话可交互距离,6
+teleport_gate,传送阵可交互距离,3
+dungeon_gate,秘境入口可交互距离,3
+submap_portal,子地图传送点上浮判定半径,4.5
+pickup_range,掉落物自动拾取半径,3

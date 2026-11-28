@@ -1,0 +1,6 @@
+ID,触发,货币,数量,周期,上限,说明
+inc_daily,daily_login,TICKET,1,day,1,每日首次登录
+inc_quest,quest_done,TICKET,1,day,3,完成任务
+inc_quest_jade,quest_done,JADE,80,day,3,完成任务附赠灵玉
+inc_dungeon,dungeon_first,TICKET,2,once,1,副本首通
+inc_boss,boss_kill,JADE,30,day,10,击杀Boss

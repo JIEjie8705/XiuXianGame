@@ -10,7 +10,7 @@ namespace XiuXian.Shop
     public class MerchantNPC : MonoBehaviour
     {
         [Header("交互设置")]
-        public float interactRange = 6f;
+        public float interactRange = XiuXian.Core.InteractTable.Dist("interact_merchant", 6f);
         public ShopSystem shop;
 
         private Transform player;
@@ -37,7 +37,7 @@ namespace XiuXian.Shop
             if (UIManager.Instance == null) return;
 
             // 按 F 开关商店；离开交互范围后自动关闭，避免隔空交易
-            if (inRange && Input.GetKeyDown(KeyCode.F))
+            if (inRange && XiuXian.Core.KeyBindings.Down("Interact"))
             {
                 UIManager.Instance.ToggleShop(shop);
             }

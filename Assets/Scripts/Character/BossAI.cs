@@ -40,8 +40,8 @@ namespace XiuXian.Character
         MonsterAI baseAI;
         Renderer rend;
         Color normalColor;
-        static readonly Color WindupColor = new Color(1f, 0.85f, 0.3f);
-        static readonly Color EnrageColor = new Color(1f, 0.12f, 0.08f);
+        static readonly Color WindupColor = XiuXian.Core.UITheme.C("pal.fx_damage");
+        static readonly Color EnrageColor = XiuXian.Core.UITheme.C("ui.c161");
 
         void Awake()
         {
@@ -152,21 +152,22 @@ namespace XiuXian.Character
             Transform parent = transform.parent;   // 副本 arena 根节点，撤离时一并清理
             for (int i = 0; i < summonCount; i++)
             {
-                var m = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                float ang = i * 360f / Mathf.Max(1, summonCount) * Mathf.Deg2Rad;
+                Vector3 spawnPos = transform.position + new Vector3(Mathf.Cos(ang) * 2f, 0f, Mathf.Sin(ang) * 2f);
+
+                // 走统一工厂：召唤物同样按角色表里的模型/体型生成
+                var m = XiuXian.Core.MonsterFactory.Create(
+                    minionName, XiuXian.Core.UITheme.C("ui.c162"), spawnPos,
+                    1.9f * XiuXian.Core.CharacterTable.GetBodyScale(minionName));
                 m.name = minionName;
                 m.tag = "Monster";
-                if (parent != null) m.transform.SetParent(parent, false);
-                float ang = i * 360f / Mathf.Max(1, summonCount) * Mathf.Deg2Rad;
-                m.transform.position = transform.position +
-                    new Vector3(Mathf.Cos(ang) * 2f, 0f, Mathf.Sin(ang) * 2f);
-                m.transform.localScale = Vector3.one * 0.7f;
-                var mat = new Material(Shader.Find("Standard"));
-                mat.color = new Color(0.8f, 0.55f, 0.25f);
-                m.GetComponent<Renderer>().sharedMaterial = mat;
+                if (parent != null) m.transform.SetParent(parent, true);
 
-                var mrb = m.AddComponent<Rigidbody>();
+                var mrb = m.GetComponent<Rigidbody>();
+                if (mrb == null) mrb = m.AddComponent<Rigidbody>();
                 mrb.mass = 1f;
-                var st = m.AddComponent<CharacterStats>();
+                var st = m.GetComponent<CharacterStats>();
+                if (st == null) st = m.AddComponent<CharacterStats>();
                 st.profile = new CharacterProfile
                 {
                     characterName = minionName,
@@ -175,6 +176,8 @@ namespace XiuXian.Character
                     maxMana = 0f, currentMana = 0f,
                     attack = minionAtk, defense = 2f, speed = 3.5f,
                 };
+                var mrow = XiuXian.Core.CharacterTable.Get(minionName);
+                if (mrow != null) st.element = mrow.element;
                 var ai = m.AddComponent<MonsterAI>();
                 ai.attackDamage = minionAtk;
                 ai.expReward = minionExp;

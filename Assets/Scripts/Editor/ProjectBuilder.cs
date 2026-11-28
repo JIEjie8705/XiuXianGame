@@ -1233,7 +1233,7 @@ namespace XiuXianSetup
                 eItem.itemType = ItemType.Equipment;
                 eItem.maxStack = 1;
                 eItem.linkedEquipment = eq;
-                eItem.buyPrice = eq.sellPrice * 4;
+                eItem.buyPrice = eq.sellPrice * XiuXian.Core.EconomyTable.Int("price_buy_from_sell_mul", 4);
                 eItem.sellPrice = eq.sellPrice;
                 AssetDatabase.CreateAsset(eItem, "Assets/Data/Items/" + (string)d[0] + "_装备物品.asset");
                 equipItems.Add(eItem); // 直接用刚创建的对象，避免 LoadAssetAtPath 拿不到或对象身份不一致

@@ -41,3 +41,9 @@ crashlytics-build.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# 本项目临时产物：调试截图、AI 生成图备份、地形备份、本地编译探针日志
+probe_out/
+art_backup/
+_terrain_backup/
+*.log

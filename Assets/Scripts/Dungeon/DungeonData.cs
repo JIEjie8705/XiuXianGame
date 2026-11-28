@@ -21,7 +21,7 @@ namespace XiuXian.Dungeon
         public float scale = 0.9f;
         public long expReward = 80;
         public long spiritStoneReward = 40;
-        public Color color = new Color(0.75f, 0.25f, 0.22f);
+        public Color color = XiuXian.Core.UITheme.C("pal.danger_soft");
         public bool isBoss;
 
         // Boss 战扩展：击杀掉落表 + 半血召唤的小妖参数（仅 isBoss 生效）

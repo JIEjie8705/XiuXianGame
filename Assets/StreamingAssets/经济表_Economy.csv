@@ -1,0 +1,16 @@
+ID,说明,值
+enhance_max_level,强化最高等级,10
+enhance_cost_base,强化花费基数（灵石）,20
+enhance_cost_pow,强化花费指数,1.5
+enhance_chance_base,强化基础成功率,0.95
+enhance_chance_per_level,每级成功率衰减,0.08
+enhance_chance_min,成功率下限,0.20
+enhance_chance_max,成功率上限,0.95
+enhance_downgrade_from_level,失败掉级起始等级,8
+price_atk_ratio,装备定价：每点攻击折算灵石,20
+price_def_ratio,装备定价：每点防御折算灵石,10
+price_min,装备最低定价保护,10
+price_default_buy,材料/物品默认买价,100
+price_buy_from_sell_mul,买价=卖价倍数（建表脚本用）,4
+price_spirit_stone,灵石单价,50
+shop_price_floor,商店价格最低保护,1

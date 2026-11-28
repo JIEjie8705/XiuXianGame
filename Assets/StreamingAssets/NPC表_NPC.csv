@@ -1,5 +1,0 @@
-﻿NPCID,NPC名称,模型路径,贴图路径,NPC类型,对话内容,功能,生成X,生成Y,生成Z,描述
-N001,云游长老,Models/NPC/elder.fbx,Art/NPC/elder,任务NPC,年轻人，修仙之路漫漫,接任务/交付任务,0,1,5,新手村任务NPC
-N002,万宝楼商人,Models/NPC/merchant.fbx,Art/NPC/merchant,商店NPC,客官，看看宝物？,打开商店,3,1,0,卖装备丹药
-N003,炼丹师,Models/NPC/alchemist.fbx,,功能NPC,要炼丹吗？,打开炼丹,2,1,-3,炼丹合成
-N004,器师,Models/NPC/blacksmith.fbx,,功能NPC,要打造装备？,打开炼器,-2,1,-3,炼器合成

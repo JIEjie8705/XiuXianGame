@@ -12,7 +12,7 @@ namespace XiuXian.Npc
     public class ElderNPC : MonoBehaviour
     {
         [Header("交互设置")]
-        public float interactRange = 6f;
+        public float interactRange = XiuXian.Core.InteractTable.Dist("interact_elder", 6f);
         public string[] questIds;          // 该NPC负责的任务（按接取顺序）
         public string npcDisplayName = "云游长老";   // 头顶显示名
 
@@ -35,7 +35,7 @@ namespace XiuXian.Npc
             prompt.characterSize = 0.08f;
             prompt.anchor = TextAnchor.MiddleCenter;
             prompt.alignment = TextAlignment.Center;
-            prompt.color = new Color(1f, 0.9f, 0.6f);
+            prompt.color = XiuXian.Core.UITheme.C("pal.text_title");
         }
 
         private void Update()
@@ -75,7 +75,7 @@ namespace XiuXian.Npc
 
             if (prompt != null && text != lastText) { prompt.text = text; lastText = text; }
 
-            if (Input.GetKeyDown(KeyCode.Q))
+            if (XiuXian.Core.KeyBindings.Down("PanelElder"))
             {
                 if (readyId != null) qs.Deliver(readyId);
                 else if (acceptId != null) qs.Accept(acceptId);

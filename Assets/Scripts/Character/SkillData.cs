@@ -11,9 +11,14 @@ namespace XiuXian.Character
     public class SkillData : ScriptableObject
     {
         [Header("基本信息")]
+        public int skillId = 0;              // CSV里的技能ID
         public string skillName = "新技能";
         public string description = "";
+        public string iconPath = "";         // Resources下的图标路径
         public Sprite icon;
+        public string effectType = "伤害";   // 伤害/治疗/加防御/加速/免伤/加攻击/护盾/持续伤害
+        public float effectValue1 = 0f;      // 效果数值1（如治疗百分比/防御值）
+        public float effectValue2 = 0f;      // 效果数值2（持续时间等）
         public SkillType skillType = SkillType.Active;
         public DamageType damageType = DamageType.Physical;
         public Element element = Element.None;

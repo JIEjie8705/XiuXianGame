@@ -30,6 +30,9 @@ namespace XiuXian.Camera
         public float smoothTime = 0.25f;
         private Vector3 velocity;
 
+        /// <summary>境界演出用的临时拉近倍率（1 = 正常，&lt;1 拉近），由演出脚本设置与还原。</summary>
+        [System.NonSerialized] public float cinematicZoom = 1f;
+
         /// <summary>全局相机入口（受击震动等反馈用）</summary>
         public static CameraController Instance { get; private set; }
 
@@ -62,6 +65,20 @@ namespace XiuXian.Camera
 
         private void Start()
         {
+            // 自动找玩家模型作为跟随目标，没有就找玩家胶囊体
+            if (target == null)
+            {
+                var model = GameObject.Find("PlayerModel");
+                if (model != null)
+                {
+                    target = model.transform;
+                }
+                else
+                {
+                    var player = GameObject.FindGameObjectWithTag("Player");
+                    if (player != null) target = player.transform;
+                }
+            }
             // 设置初始旋转
             SetCameraRotation();
         }
@@ -73,6 +90,12 @@ namespace XiuXian.Camera
 
         private void LateUpdate()
         {
+            // 每帧检查，如果没找到目标，自动找玩家
+            if (target == null)
+            {
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player != null) target = player.transform;
+            }
             if (target == null) return;
 
             // 滚轮缩放：任一 UI 面板打开时，滚轮交给面板的 ScrollRect 上下滚动，
@@ -86,9 +109,10 @@ namespace XiuXian.Camera
                 distance = Mathf.Clamp(distance, minDistance, maxDistance);
             }
 
-            // 计算目标位置
+            // 计算目标位置（演出拉近时按倍率收缩视距）
+            float wantDistance = distance * Mathf.Clamp(cinematicZoom, 0.2f, 1.5f);
             Vector3 desiredPosition = target.position
-                - transform.forward * distance
+                - transform.forward * wantDistance
                 + offset;
 
             // 平滑跟随

@@ -77,6 +77,7 @@ namespace XiuXian.EditorTools
             DrawCultivationSection(stats, cult);
             DrawQuestSection();
             DrawTeleportSection(player);
+            DrawNewSystemsSection(player);
             DrawEnhanceSection(inv);
             DrawSaveSection();
 
@@ -188,7 +189,7 @@ namespace XiuXian.EditorTools
                     var st = new GUIStyle(richLabelStyle);
                     if (sel)
                     {
-                        st.normal.textColor = new Color(1f, 0.9f, 0.5f);
+                        st.normal.textColor = XiuXian.Core.UITheme.C("ui.c038");
                         st.fontStyle = FontStyle.Bold;
                     }
                     if (GUILayout.Button(line, st, GUILayout.MinHeight(20)))
@@ -399,6 +400,173 @@ namespace XiuXian.EditorTools
                 if (GUILayout.Button("寒潭冰谷")) player.transform.position = new Vector3(2000f, 1f, -15f);
                 if (GUILayout.Button("熔岩地穴")) player.transform.position = new Vector3(2000f, 1f, 385f);
             }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("召来妖潮(Y)"))
+                {
+                    bool ok = XiuXian.Combat.TideSystem.TriggerNow();
+                    if (!ok) EditorUtility.DisplayDialog("妖潮", "没有找到 TideSystem（请先进 Play，或妖潮正在进行中）", "OK");
+                }
+                if (GUILayout.Button("重载妖潮表"))
+                {
+                    if (XiuXian.Combat.TideSystem.Instance != null) XiuXian.Combat.TideSystem.Instance.ReloadTables();
+                    else XiuXian.Core.TideTable.Reload();
+                    EditorUtility.DisplayDialog("妖潮表", $"已重载，共 {XiuXian.Core.TideTable.Waves.Count} 波。", "OK");
+                }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("清空本波(测试)") && XiuXian.Combat.TideSystem.Instance != null)
+                    XiuXian.Combat.TideSystem.Instance.DebugClearWave();
+                if (GUILayout.Button("立刻结束妖潮") && XiuXian.Combat.TideSystem.Instance != null)
+                    XiuXian.Combat.TideSystem.Instance.DebugFinishTide();
+                if (GUILayout.Button("重置为白天") && XiuXian.Combat.TideSystem.Instance != null)
+                    XiuXian.Combat.TideSystem.Instance.DebugFinishTide();
+            }
+        }
+
+        void DrawNewSystemsSection(GameObject player)
+        {
+            GUILayout.Label("【天候 / 爬塔 / 离线】", EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("切晴天"))
+                    XiuXian.World.WeatherSystem.Instance?.ForceWeather("W01");
+                if (GUILayout.Button("切雷雨"))
+                    XiuXian.World.WeatherSystem.Instance?.ForceWeather("W05");
+                if (GUILayout.Button("切灵脉"))
+                    XiuXian.World.WeatherSystem.Instance?.ForceWeather("W06");
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("重载天候表"))
+                {
+                    XiuXian.Core.WeatherTable.Reload();
+                    EditorUtility.DisplayDialog("天候表", $"已重载，共 {XiuXian.Core.WeatherTable.All.Count} 种。", "OK");
+                }
+                if (GUILayout.Button("重载套装表"))
+                {
+                    XiuXian.Core.SetTable.Reload();
+                    EditorUtility.DisplayDialog("套装表", $"已重载，共 {XiuXian.Core.SetTable.All.Count} 条效果。", "OK");
+                }
+                if (GUILayout.Button("重载技能升级表"))
+                {
+                    XiuXian.Core.SkillUpgradeTable.Reload();
+                    EditorUtility.DisplayDialog("技能升级表", $"已重载，共 {XiuXian.Core.SkillUpgradeTable.All.Count} 级。", "OK");
+                }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("开始爬塔(L)"))
+                {
+                    if (XiuXian.Combat.TowerSystem.Instance != null) XiuXian.Combat.TowerSystem.Instance.Enter();
+                    else EditorUtility.DisplayDialog("爬塔", "没有找到 TowerSystem（请先进 Play）", "OK");
+                }
+                if (GUILayout.Button("清空本层(测试)"))
+                    XiuXian.Combat.TowerSystem.Instance?.DebugClearFloor();
+                if (GUILayout.Button("撤退"))
+                    XiuXian.Combat.TowerSystem.Instance?.Exit("GM 撤退");
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("重载爬塔表"))
+                {
+                    XiuXian.Core.AbyssTable.Reload();
+                    EditorUtility.DisplayDialog("爬塔表", $"已重载，共 {XiuXian.Core.AbyssTable.All.Count} 层。", "OK");
+                }
+                if (GUILayout.Button("结算离线3小时"))
+                {
+                    var st = player != null ? player.GetComponent<XiuXian.Character.CharacterStats>() : null;
+                    float h = XiuXian.Core.OfflineGain.DebugSimulate(3f, st);
+                    EditorUtility.DisplayDialog("离线收益", h > 0 ? $"已结算 {h:F1} 小时收益" : "未结算（表没读到）", "OK");
+                }
+                if (GUILayout.Button("重载离线表"))
+                {
+                    XiuXian.Core.OfflineTable.Reload();
+                    EditorUtility.DisplayDialog("离线表", $"每小时修为 {XiuXian.Core.OfflineTable.CultPerHour} / 灵石 {XiuXian.Core.OfflineTable.StonesPerHour}，封顶 {XiuXian.Core.OfflineTable.CapHours}h", "OK");
+                }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                var mer = player != null ? player.GetComponent<XiuXian.Cultivation.MeridianSystem>() : null;
+                EditorGUILayout.LabelField("经脉", mer != null ? $"{mer.Count}/{XiuXian.Core.MeridianTable.All.Count}" : "无");
+                if (GUILayout.Button("打通全部穴位(测试)") && mer != null) mer.UnlockAllForTest();
+                if (GUILayout.Button("重载经脉表"))
+                {
+                    XiuXian.Core.MeridianTable.Reload();
+                    EditorUtility.DisplayDialog("经脉表", $"共 {XiuXian.Core.MeridianTable.All.Count} 个穴位", "OK");
+                }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("播境界演出(当前境界)"))
+                {
+                    var st = player != null ? player.GetComponent<XiuXian.Character.CharacterStats>() : null;
+                    int realm = st != null && st.profile != null ? (int)st.profile.realm : 0;
+                    XiuXian.Cultivation.CultivationFx.PlayRealmBreakthrough(realm, true);
+                }
+                if (GUILayout.Button("境界+1(看演出)") && player != null)
+                {
+                    var cult = player.GetComponent<XiuXian.Cultivation.CultivationSystem>();
+                    if (cult == null) Debug.LogWarning("[GM] 玩家身上没有 CultivationSystem");
+                    else cult.DebugAdvanceRealm();
+                }
+                if (GUILayout.Button("重载境界演出表"))
+                {
+                    XiuXian.Core.RealmFxTable.Reload();
+                    EditorUtility.DisplayDialog("境界演出表", $"共 {XiuXian.Core.RealmFxTable.All.Count} 档", "OK");
+                }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField("按键", $"{XiuXian.Core.KeyBindings.All.Count} 条");
+                if (GUILayout.Button("检查按键冲突"))
+                {
+                    var hard = XiuXian.Core.KeyBindings.CheckConflicts(out var shared);
+                    string msg = hard.Count == 0 ? "无硬冲突" : "硬冲突：\n" + string.Join("\n", hard);
+                    if (shared.Count > 0) msg += "\n\n共用（按上下文触发，允许）：\n" + string.Join("\n", shared);
+                    EditorUtility.DisplayDialog("按键冲突检查", msg, "OK");
+                }
+                if (GUILayout.Button("重载按键表"))
+                {
+                    XiuXian.Core.KeyBindings.Reload();
+                    XiuXian.Core.KeyBindings.Report();
+                    EditorUtility.DisplayDialog("按键表", $"共 {XiuXian.Core.KeyBindings.All.Count} 条绑定（详见 Console）", "OK");
+                }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField("文案", $"{XiuXian.Core.TextTable.All.Count} 条");
+                if (GUILayout.Button("重载文案表"))
+                {
+                    XiuXian.Core.TextTable.Reload();
+                    EditorUtility.DisplayDialog("文案表", $"共 {XiuXian.Core.TextTable.All.Count} 条文案", "OK");
+                }
+                if (GUILayout.Button("切英文文案"))
+                {
+                    XiuXian.Core.TextTable.SetLanguage(!XiuXian.Core.TextTable.IsEnglish);
+                    EditorUtility.DisplayDialog("文案表", $"当前语言：{(XiuXian.Core.TextTable.IsEnglish ? "英文" : "中文")}", "OK");
+                }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("扣Boss血30%(阶段测试)"))
+                {
+                    var boss = UnityEngine.Object.FindObjectOfType<XiuXian.Combat.BossPhaseController>();
+                    if (boss == null)
+                        EditorUtility.DisplayDialog("Boss阶段", "场景里没有分阶段 Boss（去爬塔妖王层或副本 Boss）", "OK");
+                    else
+                    {
+                        boss.DebugDamagePercent(30f);
+                        EditorUtility.DisplayDialog("Boss阶段", $"已扣 30% 血：{boss.name}（看 boss_state.log）", "OK");
+                    }
+                }
+                if (GUILayout.Button("Boss血扣到1(测濒死)"))
+                {
+                    var boss = UnityEngine.Object.FindObjectOfType<XiuXian.Combat.BossPhaseController>();
+                    if (boss != null) boss.DebugDamagePercent(100f);
+                }
+            }
         }
 
         void DrawEnhanceSection(InventorySystem inv)
@@ -408,10 +576,28 @@ namespace XiuXian.EditorTools
             {
                 var w = inv != null ? inv.GetEquipped(EquipmentSlot.Weapon) : null;
                 EditorGUILayout.LabelField("当前武器", w != null ? $"{w.equipmentName} +{inv.GetEnhanceLevel(EquipmentSlot.Weapon)}" : "未装备");
+                if (w != null)
+                    EditorGUILayout.LabelField("洗练词条", string.IsNullOrEmpty(w.GetPolishText()) ? "（无）" : w.GetPolishText());
                 enhanceSel = EditorGUILayout.IntSlider("设置武器强化等级", enhanceSel, 0, 10);
                 if (GUILayout.Button("应用强化等级") && inv != null)
                 {
                     inv.SetEnhanceLevel(EquipmentSlot.Weapon, enhanceSel);
+                }
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (GUILayout.Button("洗练武器(测试)"))
+                    {
+                        string msg = "没有玩家";
+                        if (inv != null) inv.PolishEquip(EquipmentSlot.Weapon, out msg);
+                        EditorUtility.DisplayDialog("洗练", msg, "OK");
+                    }
+                    if (GUILayout.Button("重载洗练表"))
+                    {
+                        XiuXian.Core.PolishTable.Reload();
+                        XiuXian.Core.PolishConfigTable.Reload();
+                        EditorUtility.DisplayDialog("洗练表",
+                            $"词条 {XiuXian.Core.PolishTable.All.Count} 条 / 配置 {XiuXian.Core.PolishConfigTable.All.Count} 档", "OK");
+                    }
                 }
             }
         }

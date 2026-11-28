@@ -203,15 +203,15 @@ namespace XiuXian.Quest
         string selectedId;
         readonly List<GameObject> panelRows = new List<GameObject>();
 
-        static readonly Color PanelBg = new Color(0.045f, 0.055f, 0.075f, 0.985f);
-        static readonly Color RowBg = new Color(0.10f, 0.12f, 0.16f, 1f);
-        static readonly Color RowSel = new Color(0.20f, 0.24f, 0.32f, 1f);
-        static readonly Color Gold = new Color(1f, 0.87f, 0.5f);
-        static readonly Color TextMain = new Color(0.93f, 0.91f, 0.83f);
-        static readonly Color CReady = new Color(0.5f, 0.9f, 0.55f);
-        static readonly Color CDone = new Color(0.55f, 0.55f, 0.6f);
-        static readonly Color CProgress = new Color(1f, 0.85f, 0.45f);
-        static readonly Color CLocked = new Color(0.5f, 0.45f, 0.45f);
+        static readonly Color PanelBg = XiuXian.Core.UITheme.C("pal.panel_bg");
+        static readonly Color RowBg = XiuXian.Core.UITheme.C("pal.row_bg");
+        static readonly Color RowSel = XiuXian.Core.UITheme.C("ui.c198");
+        static readonly Color Gold = XiuXian.Core.UITheme.C("pal.gold");
+        static readonly Color TextMain = XiuXian.Core.UITheme.C("pal.text_main");
+        static readonly Color CReady = XiuXian.Core.UITheme.C("ui.c041");
+        static readonly Color CDone = XiuXian.Core.UITheme.C("pal.text_dim");
+        static readonly Color CProgress = XiuXian.Core.UITheme.C("pal.gold_light");
+        static readonly Color CLocked = XiuXian.Core.UITheme.C("ui.c199");
 
         void Awake()
         {
@@ -302,7 +302,7 @@ namespace XiuXian.Quest
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.J) && panel != null)
+            if (XiuXian.Core.KeyBindings.Down("PanelQuest") && panel != null)
             {
                 panel.SetActive(!panel.activeSelf);
                 RefreshUI();
@@ -321,7 +321,7 @@ namespace XiuXian.Quest
                 // 否则交付完任务后链式下一环永远停在未接取。
                 ApplyAutoAccept();
                 if (CountReady() > readyBefore)
-                    XiuXian.UI.UIManager.Instance?.ShowNotification("有任务可交付（按 J 查看）");
+                    XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("QUEST_Deliver", "有任务可交付（按 {0} 查看）", XiuXian.Core.KeyBindings.Label("PanelQuest", "J")));
             }
         }
 
@@ -366,7 +366,7 @@ namespace XiuXian.Quest
                 AdvanceStatuses();
                 Save();
                 RefreshUI();
-                XiuXian.UI.UIManager.Instance?.ShowNotification("任务进度更新（按 J 查看）");
+                XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("QUEST_Progress", "任务进度更新（按 {0} 查看）", XiuXian.Core.KeyBindings.Label("PanelQuest", "J")));
             }
         }
 
@@ -474,10 +474,13 @@ namespace XiuXian.Quest
 
             rq.status = QuestStatus.Done;
 
-            XiuXian.UI.UIManager.Instance?.ShowNotification("任务完成：" + rq.data.title + "　奖励 " + (rw != null ? rw.Describe() : "无"));
+            // 交任务给缘签/灵玉（数量与每日上限在 抽奖产出_GachaIncome.csv）
+            XiuXian.Gacha.GachaIncome.Award("quest_done", questId);
+
+            XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("QUEST_Done", "任务完成：{0}　奖励 {1}", rq.data.title, rw != null ? rw.Describe() : "无"));
             foreach (var rq2 in state.Values)
                 if (rq2.data.prerequisiteId == questId && rq2.status == QuestStatus.NotAccepted)
-                    XiuXian.UI.UIManager.Instance?.ShowNotification("解锁新任务：" + rq2.data.title);
+                    XiuXian.UI.UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("QUEST_New", "解锁新任务：{0}", rq2.data.title));
 
             RecomputeDerived();
             AdvanceStatuses();
@@ -501,7 +504,7 @@ namespace XiuXian.Quest
         [System.Serializable]
         class QuestSaveData { public int version = 1; public List<QuestSaveEntry> quests = new List<QuestSaveEntry>(); }
 
-        string SavePath => Path.Combine(Application.persistentDataPath, "quest_save.json");
+        string SavePath => XiuXian.Core.SaveSlots.PathFor("quest_save.json");
 
         void Save()
         {
@@ -568,8 +571,8 @@ namespace XiuXian.Quest
             var b = go.AddComponent<Button>();
             b.targetGraphic = img;
             var c = b.colors;
-            c.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
-            c.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            c.highlightedColor = XiuXian.Core.UITheme.C("pal.btn_highlight_strong");
+            c.pressedColor = XiuXian.Core.UITheme.C("pal.btn_highlight");
             b.colors = c;
             var t = MakeText(go.transform, "Label", label, 15, TextMain);
             t.rectTransform.anchorMin = Vector2.zero;
@@ -666,7 +669,7 @@ namespace XiuXian.Quest
             brt.anchoredPosition = new Vector2(8f, -134f);
             brt.sizeDelta = new Vector2(376f, 40f);
             var bimg = bgGO.AddComponent<Image>();
-            bimg.color = new Color(0.05f, 0.06f, 0.09f, 0.72f);
+            bimg.color = XiuXian.Core.UITheme.C("ui.c037");
             bimg.raycastTarget = false;
             trackerBg = bgGO;
             trackerBgImage = bimg;
@@ -802,7 +805,8 @@ namespace XiuXian.Quest
             int shown = 0;
             foreach (var q in AllQuests)
             {
-                var rq = state[q.questId];
+                // state 尚未初始化完成时（Start 之前被 UI 触发）安全跳过，避免 KeyNotFoundException
+                if (!state.TryGetValue(q.questId, out var rq) || rq == null) continue;
                 if (rq.status != QuestStatus.InProgress && rq.status != QuestStatus.Ready) continue;
                 string obj = rq.data.objectives != null && rq.data.objectives.Length > 0
                     ? rq.data.objectives[0].Describe(rq.progress[0]) : "";

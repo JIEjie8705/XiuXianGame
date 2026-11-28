@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using XiuXian.Character;
 using XiuXian.Inventory;
 using XiuXian.Data;
@@ -20,17 +21,24 @@ namespace XiuXian.UI
         Transform gridParent;
         Font uiFont;
         readonly List<GameObject> cells = new List<GameObject>();
+    string lastSig = "";    // 背包内容指纹：物品名 + 数量，变了才重建格子（堆叠品数量增加也会刷新）
         bool built;
 
-        static readonly Color PanelBg = new Color(0.05f, 0.06f, 0.09f, 0.95f);
-        static readonly Color CellBg = new Color(0.14f, 0.16f, 0.20f, 1f);
-        static readonly Color CellBgHover = new Color(0.22f, 0.25f, 0.32f, 1f);
-        static readonly Color Gold = new Color(1f, 0.87f, 0.5f);
-        static readonly Color TextMain = new Color(0.93f, 0.91f, 0.83f);
+        static readonly Color PanelBg = XiuXian.Core.UITheme.C("pal.bag_panel_bg");
+        static readonly Color CellBg = XiuXian.Core.UITheme.C("ui.c202");
+        static readonly Color CellBgHover = XiuXian.Core.UITheme.C("pal.cell_hover");
+        static readonly Color Gold = XiuXian.Core.UITheme.C("pal.gold");
+        static readonly Color TextMain = XiuXian.Core.UITheme.C("pal.text_main");
 
         void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(this); return; }
+            // 场景里可能残留旧实例：不再让新实例自毁（那样谁都不处理 B 键），
+            // 而是让旧实例停用、由新实例（GameManager 上那个）唯一接管输入。
+            if (Instance != null && Instance != this)
+            {
+                Debug.Log("[输入诊断] 发现重复 InventoryPanel，旧实例已停用，由新实例接管 B 键");
+                Instance.enabled = false;
+            }
             Instance = this;
         }
 
@@ -49,7 +57,13 @@ namespace XiuXian.UI
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.B)) Toggle();
+            if (Instance != this) return;   // 只由当前接管实例处理按键，避免重复实例双触发
+            TickHoverTip();
+            if (XiuXian.Core.KeyBindings.Down("PanelBag"))
+            {
+                Debug.Log($"[输入诊断] B 到达 InventoryPanel，built={built} panel={(panel == null ? "null" : panel.name)} enabled={enabled}");
+                Toggle();
+            }
         }
 
         void Toggle()
@@ -59,6 +73,7 @@ namespace XiuXian.UI
             bool show = !panel.activeSelf;
             panel.SetActive(show);
             if (show) Refresh();
+            else if (popup != null) popup.SetActive(false);   // 关背包时连带收起详情弹窗
         }
 
         void EnsureBuilt() { if (!built) BuildUI(); }
@@ -81,10 +96,13 @@ namespace XiuXian.UI
             rt.anchoredPosition = new Vector2(0f, -20f);
             rt.sizeDelta = new Vector2(500f, 380f);
             panel.AddComponent<Image>().color = PanelBg;
+            // 抬到顶层 Canvas 并放大（980×620），格数不变但一屏能看全
+            XiuXian.Core.PanelLayer.Apply(panel, new Vector2(980f, 620f));
             panel.SetActive(false);
 
             // 标题
-            var title = MakeText(panel.transform, "Title", "背包（B 关闭）", 18, Gold);
+            var title = MakeText(panel.transform, "Title",
+                TextTable.Format("ui.inv_title", "背包（{0} 关闭）", KeyBindings.Label("PanelBag", "B")), 18, Gold);
             var trt = title.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f);
             trt.anchorMax = new Vector2(1f, 1f);
@@ -98,47 +116,112 @@ namespace XiuXian.UI
             var grt = (RectTransform)gridGO.transform;
             grt.anchorMin = new Vector2(0f, 0f);
             grt.anchorMax = new Vector2(1f, 1f);
-            grt.offsetMin = new Vector2(10f, 10f);
+            grt.offsetMin = new Vector2(10f, 40f); // 底部留40像素给货币栏
             grt.offsetMax = new Vector2(-10f, -40f);
             var grid = gridGO.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(92f, 64f);
-            grid.spacing = new Vector2(6f, 6f);
+            grid.cellSize = new Vector2(92f, 84f);
+            grid.spacing = new Vector2(4f, 4f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 5;
+            grid.constraintCount = 10;
             grid.childAlignment = TextAnchor.UpperCenter;
             gridParent = gridGO.transform;
+
+            BuildHoverTip();
+
+            // 底部货币栏，三行白色字
+            var currencyGo = new GameObject("CurrencyBar", typeof(RectTransform));
+            currencyGo.transform.SetParent(panel.transform, false);
+            var curRt = (RectTransform)currencyGo.transform;
+            curRt.anchorMin = new Vector2(0f, 0f);
+            curRt.anchorMax = new Vector2(1f, 0f);
+            curRt.pivot = new Vector2(0f, 0f);
+            curRt.anchoredPosition = new Vector2(0f, 0f);
+            curRt.sizeDelta = new Vector2(0f, 35f);
+            var curBg = currencyGo.AddComponent<Image>();
+            curBg.color = XiuXian.Core.UITheme.C("ui.c136");
+            string[] names = { "金币", "灵石", "灵玉" };
+            string[] labelIds = { "ui.inv_gold", "ui.inv_stone", "ui.inv_jade" };
+            string[] labelCn = { "金币：{0}", "灵石：{0}", "灵玉：{0}" };
+            for (int i = 0; i < 3; i++)
+            {
+                var row = MakeText(currencyGo.transform, names[i],
+                    TextTable.Format(labelIds[i], labelCn[i], 0), 14, Color.white);
+                var rowRt = row.rectTransform;
+                rowRt.anchorMin = new Vector2(0f, 0f);
+                rowRt.anchorMax = new Vector2(0f, 0f);
+                rowRt.pivot = new Vector2(0f, 0f);
+                rowRt.anchoredPosition = new Vector2(10f + i * 160f, 8f);
+                rowRt.sizeDelta = new Vector2(150f, 20f);
+                row.alignment = TextAnchor.MiddleLeft;
+            }
         }
 
         public void Refresh()
         {
             EnsureBuilt();
-            foreach (var c in cells) if (c != null) Destroy(c);
-            cells.Clear();
 
             var inv = FindPlayerInventory();
             if (inv == null) return;
 
-            for (int i = 0; i < inv.inventory.Count; i++)
+            // 更新底部货币数值，和左下角UIManager用同一个数据源，保证一致
+            var uiMgr = UIManager.Instance;
+            if (uiMgr != null && uiMgr.playerStats != null && uiMgr.playerStats.profile != null)
             {
-                var slot = inv.inventory[i];
-                if (slot.IsEmpty || slot.itemData == null) continue;
-                var it = slot.itemData;
-                int captured = i;
-
-                var cell = MakeCell(gridParent, $"Cell_{i}",
-                    it.itemName,
-                    slot.count > 1 ? "x" + slot.count : "",
-                    it.itemType == ItemType.Equipment ? "穿" : "用",
-                    () => OnClickItem(captured));
-                cells.Add(cell);
-                // 加图标
-                AddItemIcon(cell.transform, it);
+                var profile = uiMgr.playerStats.profile;
+                var curBar = panel.transform.Find("CurrencyBar");
+                if (curBar != null)
+                {
+                    var goldTxt = curBar.Find("金币")?.GetComponent<Text>();
+                    var stoneTxt = curBar.Find("灵石")?.GetComponent<Text>();
+                    var jadeTxt = curBar.Find("灵玉")?.GetComponent<Text>();
+                    if (goldTxt != null) goldTxt.text = TextTable.Format("ui.inv_gold", "金币：{0}", profile.gold);
+                    if (stoneTxt != null) stoneTxt.text = TextTable.Format("ui.inv_stone", "灵石：{0}", profile.spiritStones);
+                    if (jadeTxt != null) jadeTxt.text = TextTable.Format("ui.inv_jade", "灵玉：{0}", profile.jade);
+                }
             }
 
-            if (cells.Count == 0)
+            // 只在背包内容（物品或数量）变了的时候才重建格子，平时打开只显示，不销毁重建
+            var sig = new System.Text.StringBuilder();
+            int realCount = 0;
+            foreach (var slot in inv.inventory)
             {
-                var empty = MakeText(gridParent, "Empty", "（空空如也）", 14, TextMain);
-                cells.Add(empty.gameObject);
+                if (slot.IsEmpty || slot.itemData == null) continue;
+                realCount++;
+                sig.Append(slot.itemData.GetInstanceID()).Append('*').Append(slot.count).Append('|');
+            }
+            if (realCount == 0) sig.Append("empty");
+            bool needRebuild = (cells.Count != Mathf.Max(realCount, 1)) || lastSig != sig.ToString();
+
+            if (needRebuild)
+            {
+                foreach (var c in cells) if (c != null) Destroy(c);
+                cells.Clear();
+
+                for (int i = 0; i < inv.inventory.Count; i++)
+                {
+                    var slot = inv.inventory[i];
+                    if (slot.IsEmpty || slot.itemData == null) continue;
+                    var it = slot.itemData;
+                    int captured = i;
+
+                    var cell = MakeCell(gridParent, $"Cell_{i}",
+                        it.itemName,
+                        slot.count > 1 ? "×" + slot.count : "",
+                        it.itemType == ItemType.Equipment
+                            ? TextTable.Get("ui.inv_wear", "穿")
+                            : TextTable.Get("ui.inv_use", "用"),
+                        () => OnClickItem(captured));
+                    cells.Add(cell);
+                    AddItemIcon(cell.transform, it); // 加回物品图标
+                }
+
+                if (cells.Count == 0)
+                {
+                    var empty = MakeText(gridParent, "Empty", TextTable.Get("ui.inv_empty", "（空空如也）"), 14, TextMain);
+                    cells.Add(empty.gameObject);
+                }
+
+                lastSig = sig.ToString();
             }
         }
 
@@ -156,23 +239,85 @@ namespace XiuXian.UI
             btn.colors = colors;
             btn.onClick.AddListener(() => onClick());
 
-            // 物品名（上半）
-            var nameText = MakeText(go.transform, "Name", itemName, 12, TextMain);
-            var nrt = (RectTransform)nameText.rectTransform;
-            nrt.anchorMin = new Vector2(0f, 0.45f);
-            nrt.anchorMax = new Vector2(1f, 1f);
-            nrt.offsetMin = new Vector2(2f, 0f);
-            nrt.offsetMax = new Vector2(-2f, -2f);
+            // 图标主视图：格子只放图，名字/操作放在悬停提示和详情弹窗里
+            var hover = go.AddComponent<CellHover>();
+            hover.tip = itemName + (string.IsNullOrEmpty(countText) ? "" : "  " + countText) + "　左键[" + action + "]";
 
-            // 数量+操作（下半）
-            var sub = MakeText(go.transform, "Sub", $"{countText} [{action}]", 11, Gold);
-            var srt = (RectTransform)sub.rectTransform;
-            srt.anchorMin = new Vector2(0f, 0f);
-            srt.anchorMax = new Vector2(1f, 0.45f);
-            srt.offsetMin = new Vector2(2f, 2f);
-            srt.offsetMax = new Vector2(-2f, 0f);
+            // 数量（右下角，堆叠时才显示）
+            if (!string.IsNullOrEmpty(countText))
+            {
+                var qty = MakeText(go.transform, "Qty", countText, 15, Gold);
+                qty.alignment = TextAnchor.MiddleRight;
+                qty.fontStyle = FontStyle.Bold;
+                var qrt = (RectTransform)qty.rectTransform;
+                qrt.anchorMin = new Vector2(0.4f, 0f);
+                qrt.anchorMax = new Vector2(1f, 0.32f);
+                qrt.offsetMin = new Vector2(0f, 1f);
+                qrt.offsetMax = new Vector2(-5f, 0f);
+                var shadow = qty.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                shadow.effectDistance = new Vector2(1f, -1f);
+            }
 
             return go;
+        }
+
+        // ================= 悬停提示 =================
+
+        Text hoverTip;
+        RectTransform hoverTipRt;
+
+        void BuildHoverTip()
+        {
+            var go = new GameObject("HoverTip", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(panel.transform, false);
+            var bgImg = go.GetComponent<Image>();
+            bgImg.color = new Color(0f, 0f, 0f, 0.75f);
+            bgImg.raycastTarget = false;
+            hoverTipRt = (RectTransform)go.transform;
+            hoverTipRt.anchorMin = hoverTipRt.anchorMax = new Vector2(0.5f, 0.5f);
+            hoverTipRt.pivot = new Vector2(0.5f, 0.5f);
+            hoverTipRt.sizeDelta = new Vector2(360f, 26f);
+
+            var tip = MakeText(go.transform, "Text", "", 14, Gold);
+            tip.alignment = TextAnchor.MiddleCenter;
+            tip.fontStyle = FontStyle.Bold;
+            var sh = tip.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            sh.effectDistance = new Vector2(1f, -1f);
+            tip.rectTransform.anchorMin = Vector2.zero;
+            tip.rectTransform.anchorMax = Vector2.one;
+            tip.rectTransform.offsetMin = tip.rectTransform.offsetMax = Vector2.zero;
+
+            go.transform.SetAsLastSibling();
+            hoverTip = tip;
+            go.SetActive(false);
+        }
+
+        void TickHoverTip()
+        {
+            if (hoverTipRt == null || !hoverTipRt.gameObject.activeSelf) return;
+            if (panel == null) return;
+            Canvas cv = panel.GetComponentInParent<Canvas>();
+            var cam = (cv != null && cv.renderMode != RenderMode.ScreenSpaceOverlay) ? cv.worldCamera : null;
+            Vector2 local;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                (RectTransform)panel.transform, Input.mousePosition, cam, out local);
+            local.x = Mathf.Clamp(local.x, -400f, 400f);
+            local.y = Mathf.Clamp(local.y, -270f, 250f);
+            hoverTipRt.anchoredPosition = local + new Vector2(0f, 42f);
+        }
+
+        public void ShowHoverTip(string text)
+        {
+            if (hoverTip == null) return;
+            hoverTip.text = text;
+            hoverTip.transform.parent.gameObject.SetActive(true);
+        }
+
+        public void HideHoverTip()
+        {
+            if (hoverTip != null) hoverTip.transform.parent.gameObject.SetActive(false);
         }
 
         InventorySystem FindPlayerInventory()
@@ -195,46 +340,66 @@ namespace XiuXian.UI
 
         void AddItemIcon(Transform parent, ItemData item)
         {
-            string iconPath = "Art/Icons/";
-            // 根据装备类型选图标
-            if (item.itemType == ItemType.Equipment && item.linkedEquipment != null)
-            {
-                var e = item.linkedEquipment;
-                switch (e.slot)
-                {
-                    case EquipmentSlot.Weapon: iconPath += "weapon"; break;
-                    case EquipmentSlot.Helmet: iconPath += "helmet"; break;
-                    case EquipmentSlot.Armor: iconPath += "armor"; break;
-                    case EquipmentSlot.Boots: iconPath += "boots"; break;
-                    case EquipmentSlot.Necklace: iconPath += "necklace"; break;
-                    case EquipmentSlot.Ring: iconPath += "ring"; break;
-                    default: iconPath = ""; break;
-                }
-            }
-            else
-            {
-                // 消耗品/材料用默认图标
-                iconPath = "";
-            }
-
-            if (string.IsNullOrEmpty(iconPath)) return;
-
-            var tex = Resources.Load<Texture2D>(iconPath);
-            if (tex == null) return;
+            var sprite = ResolveItemIcon(item);
+            if (sprite == null) return;
 
             var iconGo = new GameObject("Icon", typeof(RectTransform));
             iconGo.transform.SetParent(parent, false);
             var iconImg = iconGo.AddComponent<Image>();
-            iconImg.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Vector2.one * 0.5f);
+            iconImg.sprite = sprite;
+            iconImg.preserveAspect = true;   // 不再把细长剑/项链拉成方块
             iconImg.raycastTarget = false;
+            iconImg.color = new Color(1f, 1f, 1f, 0.98f);
             var rt = (RectTransform)iconGo.transform;
-            rt.anchorMin = new Vector2(0.5f, 0.75f);
-            rt.anchorMax = new Vector2(0.5f, 0.75f);
-            rt.sizeDelta = new Vector2(32, 32);
-            rt.anchoredPosition = Vector2.zero;
+            rt.SetAsFirstSibling();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(72, 72);
+            rt.anchoredPosition = new Vector2(0f, 2f);
+        }
+
+        static Color RarityTint(EquipmentRarity r)
+        {
+            switch (r)
+            {
+                case EquipmentRarity.Uncommon: return new Color(0.82f, 1f, 0.88f, 0.94f);
+                case EquipmentRarity.Rare: return new Color(0.82f, 0.91f, 1f, 0.94f);
+                case EquipmentRarity.Epic: return new Color(0.92f, 0.84f, 1f, 0.94f);
+                case EquipmentRarity.Legendary: return new Color(1f, 0.94f, 0.78f, 0.95f);
+                case EquipmentRarity.Mythic: return new Color(1f, 0.84f, 0.82f, 0.95f);
+                default: return new Color(1f, 1f, 1f, 0.92f);
+            }
+        }
+
+        // 资产名 → 图标表里的物品ID：CSV:IT001 → IT001（没有前缀的资产名原样用）
+        static string ItemIconId(string assetName)
+        {
+            if (string.IsNullOrEmpty(assetName)) return "";
+            return assetName.StartsWith("CSV:") ? assetName.Substring(4) : assetName;
+        }
+
+        // 图标解析：资产ID → 物品名回查ID → 装备按部位兜底（兼容不带 CSV: 前缀的老资产）
+        static Sprite ResolveItemIcon(ItemData item)
+        {
+            if (item == null) return null;
+            var s = ItemIcons.Get(ItemIconId(item.name));
+            if (s != null) return s;
+
+            string byName = ItemIcons.FindIdByName(item.itemName);
+            if (!string.IsNullOrEmpty(byName))
+            {
+                s = ItemIcons.Get(byName);
+                if (s != null) return s;
+            }
+
+            if (item.linkedEquipment != null)
+                return ItemIcons.BySlot(item.linkedEquipment.slot);
+            return null;
         }
 
         GameObject popup;
+        Image popupIcon;
         int popupIndex = -1;
 
         void ShowItemPopup(int index, ItemData item, int count)
@@ -252,7 +417,10 @@ namespace XiuXian.UI
             if (item.itemType == ItemType.Equipment && item.linkedEquipment != null)
             {
                 var e = item.linkedEquipment;
-                descText = $"品级：{GradeCN(e.rarity)}\n攻击：+{e.baseBonus.attack:F0}　防御：+{e.baseBonus.defense:F0}　生命：+{e.baseBonus.maxHealth:F0}\n{descText}";
+                descText = TextTable.Format("ui.inv_grade", "品级：{0}", GradeCN(e.rarity))
+                    + "\n" + TextTable.Format("ui.inv_stats", "攻击：+{0}　防御：+{1}　生命：+{2}",
+                        e.baseBonus.attack.ToString("F0"), e.baseBonus.defense.ToString("F0"), e.baseBonus.maxHealth.ToString("F0"))
+                    + "\n" + descText;
             }
             else if (string.IsNullOrEmpty(descText))
             {
@@ -260,23 +428,30 @@ namespace XiuXian.UI
                 switch (item.itemType)
                 {
                     case ItemType.Consumable:
-                        descText = "消耗品：点击使用按钮服用";
+                        descText = TextTable.Get("ui.inv_desc_consumable", "消耗品：点击使用按钮服用");
                         break;
                     case ItemType.Material:
-                        descText = "材料：可用于炼器炼丹";
+                        descText = TextTable.Get("ui.inv_desc_material", "材料：可用于炼器炼丹");
                         break;
                     case ItemType.QuestItem:
-                        descText = "任务物品：不可丢弃";
+                        descText = TextTable.Get("ui.inv_desc_quest", "任务物品：不可丢弃");
                         break;
                     case ItemType.CultivationItem:
-                        descText = "修炼用品：用于提升修为";
+                        descText = TextTable.Get("ui.inv_desc_cult", "修炼用品：用于提升修为");
                         break;
                     default:
-                        descText = $"{item.itemType}类物品";
+                        descText = TextTable.Format("ui.inv_desc_other", "{0}类物品", item.itemType);
                         break;
                 }
             }
             if (desc) desc.text = descText;
+
+            if (popupIcon != null)
+            {
+                var sp = ResolveItemIcon(item);
+                popupIcon.sprite = sp;
+                popupIcon.enabled = sp != null;
+            }
 
             popup.SetActive(true);
         }
@@ -295,7 +470,7 @@ namespace XiuXian.UI
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
             rt.sizeDelta = new Vector2(420f, 300f);
-            popup.AddComponent<Image>().color = new Color(0.08f, 0.09f, 0.12f, 0.98f);
+            popup.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c033");
 
             // 标题
             var title = MakeText(popup.transform, "TitleText", "", 20, Gold);
@@ -306,20 +481,31 @@ namespace XiuXian.UI
             trt.offsetMin = new Vector2(0f, -36f);
             trt.offsetMax = new Vector2(0f, -8f);
 
+            // 图标（左上角，弹窗里给足尺寸）
+            var iconGo = new GameObject("PopupIcon", typeof(RectTransform));
+            iconGo.transform.SetParent(popup.transform, false);
+            popupIcon = iconGo.AddComponent<Image>();
+            popupIcon.preserveAspect = true;
+            popupIcon.raycastTarget = false;
+            var irt = (RectTransform)iconGo.transform;
+            irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0f, 1f);
+            irt.anchoredPosition = new Vector2(16f, -48f);
+            irt.sizeDelta = new Vector2(96f, 96f);
+
             // 描述（大区域，标题下方到底部按钮上方）
             var desc = MakeText(popup.transform, "DescText", "", 14, TextMain);
             var drt = (RectTransform)desc.rectTransform;
             drt.anchorMin = new Vector2(0f, 0f);
             drt.anchorMax = new Vector2(1f, 1f);
-            drt.offsetMin = new Vector2(16f, 60f);
+            drt.offsetMin = new Vector2(126f, 60f);
             drt.offsetMax = new Vector2(-16f, -44f);
             desc.alignment = TextAnchor.UpperLeft;
 
             // 四个按钮：使用/穿戴、分解、丢弃、关闭
-            MakePopupBtn(popup.transform, "UseBtn", "使用/穿戴", new Vector2(95f, 34f), new Vector2(-165f, -110f), OnUseClicked);
-            MakePopupBtn(popup.transform, "DecomposeBtn", "分解", new Vector2(95f, 34f), new Vector2(-55f, -110f), OnDecomposeClicked);
-            MakePopupBtn(popup.transform, "DropBtn", "丢弃", new Vector2(95f, 34f), new Vector2(55f, -110f), OnDropClicked);
-            MakePopupBtn(popup.transform, "CloseBtn", "关闭", new Vector2(95f, 34f), new Vector2(165f, -110f), () => popup.SetActive(false));
+            MakePopupBtn(popup.transform, "UseBtn", TextTable.Get("ui.inv_popup_use", "使用/穿戴"), new Vector2(95f, 34f), new Vector2(-165f, -110f), OnUseClicked);
+            MakePopupBtn(popup.transform, "DecomposeBtn", TextTable.Get("ui.inv_popup_decomp", "分解"), new Vector2(95f, 34f), new Vector2(-55f, -110f), OnDecomposeClicked);
+            MakePopupBtn(popup.transform, "DropBtn", TextTable.Get("ui.inv_popup_drop", "丢弃"), new Vector2(95f, 34f), new Vector2(55f, -110f), OnDropClicked);
+            MakePopupBtn(popup.transform, "CloseBtn", TextTable.Get("ui.inv_popup_close", "关闭"), new Vector2(95f, 34f), new Vector2(165f, -110f), () => popup.SetActive(false));
 
             popup.SetActive(false);
         }
@@ -333,11 +519,11 @@ namespace XiuXian.UI
             rt.sizeDelta = size;
             rt.anchoredPosition = pos;
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.18f, 0.22f, 0.30f, 1f);
+            img.color = XiuXian.Core.UITheme.C("ui.c205");
             var b = go.AddComponent<Button>();
             b.targetGraphic = img;
             var colors = b.colors;
-            colors.highlightedColor = new Color(0.3f, 0.4f, 0.55f, 1f);
+            colors.highlightedColor = XiuXian.Core.UITheme.C("ui.c134");
             b.colors = colors;
             var t = MakeText(go.transform, "Label", label, 15, TextMain);
             t.rectTransform.anchorMin = Vector2.zero;
@@ -367,7 +553,7 @@ namespace XiuXian.UI
             if (slot.IsEmpty) return;
             string name = slot.itemData.itemName;
             inv.RemoveItemAt(popupIndex, 1);
-            ShowNotification($"丢弃了 {name}");
+            ShowNotification(XiuXian.Core.TextTable.Format("INV_Discard", "丢弃了 {0}", name));
             popup.SetActive(false);
             Refresh();
         }
@@ -380,21 +566,14 @@ namespace XiuXian.UI
             if (slot.IsEmpty || slot.itemData == null) return;
             if (slot.itemData.itemType != ItemType.Equipment || slot.itemData.linkedEquipment == null)
             {
-                ShowNotification("只有装备才能分解");
+                ShowNotification(XiuXian.Core.TextTable.Get("INV_OnlyEquip", "只有装备才能分解"));
                 return;
             }
 
-            // 按品级给材料
+            // 分解返还按品级查表：收益在 分解返还_Dismantle.csv
             var eq = slot.itemData.linkedEquipment;
-            int stone = 0, iron = 0, copper = 0;
-            switch (eq.rarity)
-            {
-                case EquipmentRarity.Common: stone = 1; iron = 1; break;
-                case EquipmentRarity.Uncommon: stone = 2; copper = 1; break;
-                case EquipmentRarity.Rare: stone = 3; iron = 1; copper = 1; break;
-                case EquipmentRarity.Epic: stone = 5; iron = 2; copper = 2; break;
-                default: stone = 10; iron = 3; copper = 3; break;
-            }
+            var y = XiuXian.Core.DismantleTable.Get(eq.rarity.ToString(), 1, 0, 0);
+            int stone = y.stone, iron = y.iron, copper = y.copper;
 
             // 移除装备
             inv.RemoveItemAt(popupIndex, 1);
@@ -404,7 +583,8 @@ namespace XiuXian.UI
             GiveItem(inv, "铁矿", iron);
             GiveItem(inv, "铜矿", copper);
 
-            ShowNotification($"分解完成：灵石x{stone}" + (iron > 0 ? $" 铁矿x{iron}" : "") + (copper > 0 ? $" 铜矿x{copper}" : ""));
+            ShowNotification(XiuXian.Core.TextTable.Format("INV_Dismantle", "分解完成：灵石x{0}{1}{2}", stone,
+                iron > 0 ? $" 铁矿x{iron}" : "", copper > 0 ? $" 铜矿x{copper}" : ""));
             popup.SetActive(false);
             Refresh();
         }
@@ -442,14 +622,49 @@ namespace XiuXian.UI
         {
             switch (r)
             {
-                case EquipmentRarity.Common: return "凡品·白";
-                case EquipmentRarity.Uncommon: return "良品·绿";
-                case EquipmentRarity.Rare: return "精品·蓝";
-                case EquipmentRarity.Epic: return "珍品·紫";
-                case EquipmentRarity.Legendary: return "极品·橙";
-                case EquipmentRarity.Mythic: return "仙器·金";
+                case EquipmentRarity.Common: return TextTable.Get("ui.grade_common", "凡品·白");
+                case EquipmentRarity.Uncommon: return TextTable.Get("ui.grade_uncommon", "良品·绿");
+                case EquipmentRarity.Rare: return TextTable.Get("ui.grade_rare", "精品·蓝");
+                case EquipmentRarity.Epic: return TextTable.Get("ui.grade_epic", "珍品·紫");
+                case EquipmentRarity.Legendary: return TextTable.Get("ui.grade_legendary", "极品·橙");
+                case EquipmentRarity.Mythic: return TextTable.Get("ui.grade_mythic", "仙器·金");
                 default: return r.ToString();
             }
+        }
+
+        /// <summary>切语言时重建面板（标题/货币/按钮标签都是建面板时读表，重建最省事）。</summary>
+        public void RefreshLabels()
+        {
+            if (!built) return;
+            bool wasOpen = panel != null && panel.activeSelf;
+            if (panel != null) Destroy(panel);
+            if (popup != null) Destroy(popup);
+            panel = null;
+            popup = null;
+            cells.Clear();
+            built = false;
+            BuildUI();
+            if (wasOpen && panel != null)
+            {
+                panel.SetActive(true);
+                Refresh();
+            }
+        }
+    }
+
+    /// <summary>格子悬停：把物品名/数量/操作显示到跟随鼠标的提示条上（图标主视图用）。</summary>
+    public class CellHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        public string tip;
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (InventoryPanel.Instance != null) InventoryPanel.Instance.ShowHoverTip(tip);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (InventoryPanel.Instance != null) InventoryPanel.Instance.HideHoverTip();
         }
     }
 }

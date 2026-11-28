@@ -1,0 +1,3 @@
+ID,名称,X,Y,Z,宽,高,深,模型路径,说明
+gacha_pavilion,仙缘阁,-8,0,7,9,6,9,,主城仙缘阁建筑占位：留空则显示线框空位；做好模型后把第 9 列填成 Resources 下的相对路径（例：Models/Buildings/gacha_pavilion）
+

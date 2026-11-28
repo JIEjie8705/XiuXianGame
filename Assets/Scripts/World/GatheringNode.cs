@@ -33,9 +33,9 @@ namespace XiuXian.World
             {
                 switch (nodeType)
                 {
-                    case NodeType.Ore:  r.material.color = new Color(0.5f, 0.5f, 0.55f); break;
-                    case NodeType.Herb: r.material.color = new Color(0.3f, 0.7f, 0.3f); break;
-                    case NodeType.Wood: r.material.color = new Color(0.55f, 0.35f, 0.15f); break;
+                    case NodeType.Ore:  r.material.color = XiuXian.Core.UITheme.C("ui.c098"); break;
+                    case NodeType.Herb: r.material.color = XiuXian.Core.UITheme.C("ui.c099"); break;
+                    case NodeType.Wood: r.material.color = XiuXian.Core.UITheme.C("ui.c100"); break;
                 }
             }
             // 确保有Collider做Trigger
@@ -57,7 +57,7 @@ namespace XiuXian.World
                 }
             }
 
-            if (playerInRange && isAvailable && Input.GetKeyDown(KeyCode.F))
+            if (playerInRange && isAvailable && XiuXian.Core.KeyBindings.Down("Interact"))
             {
                 Harvest();
             }
@@ -68,7 +68,7 @@ namespace XiuXian.World
             if (other.CompareTag("Player"))
             {
                 playerInRange = true;
-                UIManager.Instance?.ShowNotification($"按 F 采集 {outputItemName}");
+                UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("GATHER_Hint", "按 {0} 采集 {1}", XiuXian.Core.KeyBindings.Label("Interact", "F"), outputItemName));
             }
         }
 
@@ -105,7 +105,8 @@ namespace XiuXian.World
                 {
                     inv.AddItem(item, amount);
                     Debug.Log($"[采集] {outputItemName} +{amount}");
-                    UIManager.Instance?.ShowNotification($"采集到 {outputItemName} x{amount}");
+                    UIManager.Instance?.ShowNotification(XiuXian.Core.TextTable.Format("GATHER_Got", "采集到 {0} x{1}", outputItemName, amount));
+                    XiuXian.Core.AudioSystem.Play("gather");
                 }
                 else
                 {

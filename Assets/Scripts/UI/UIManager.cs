@@ -64,7 +64,7 @@ namespace XiuXian.UI
         public Text notificationText;
         public float notificationDuration = 3f;
 
-        private CharacterStats playerStats;
+        public CharacterStats playerStats;
         private CultivationSystem cultivation;
         private Inventory.InventorySystem inventory;
         private SkillManager skillManager;
@@ -73,12 +73,44 @@ namespace XiuXian.UI
         private readonly List<GameObject> equipmentRows = new List<GameObject>();
         private readonly List<GameObject> shopBuyRows = new List<GameObject>();
         private readonly List<GameObject> shopSellRows = new List<GameObject>();
+
+        // 缓存货币栏引用，避免每次Find
+        private Text _cachedGoldTxt;
+        private Text _cachedStoneTxt;
+        private Text _cachedJadeTxt;
         private Shop.ShopSystem currentShop; // 当前正在交易的商人
 
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+
+            // 动态创建通知文字，不用手动拖
+            if (notificationText == null)
+            {
+                var canvas = GetComponentInParent<Canvas>() ?? FindObjectOfType<Canvas>();
+                if (canvas != null)
+                {
+                    var notiGo = new GameObject("NotificationText", typeof(RectTransform));
+                    notiGo.transform.SetParent(canvas.transform, false);
+                    var notiRt = (RectTransform)notiGo.transform;
+                    notiRt.anchorMin = new Vector2(0.5f, 1f);
+                    notiRt.anchorMax = new Vector2(0.5f, 1f);
+                    notiRt.pivot = new Vector2(0.5f, 1f);
+                    notiRt.anchoredPosition = new Vector2(0, -80f);
+                    notiRt.sizeDelta = new Vector2(500f, 50f);
+                    var notiImg = notiGo.AddComponent<Image>();
+                    notiImg.color = XiuXian.Core.UITheme.C("ui.c055");
+                    var notiTxt = notiGo.AddComponent<Text>();
+                    notiTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    notiTxt.fontSize = 18;
+                    notiTxt.alignment = TextAnchor.MiddleCenter;
+                    notiTxt.color = Color.white;
+                    notiTxt.text = "";
+                    notiGo.SetActive(false);
+                    notificationText = notiTxt;
+                }
+            }
 
             // 初始隐藏所有面板
             if (inventoryPanel) inventoryPanel.SetActive(false);
@@ -93,41 +125,52 @@ namespace XiuXian.UI
             NormalizeBars();
             NormalizePanelTitles();
             ExtendSkillBarToTen();
+
+            // 玩法面板统一抬到顶层 Canvas 并放大（B/C/E/K 与商店）
+            XiuXian.Core.PanelLayer.Apply(cultivationPanel, new Vector2(640f, 500f));
+            XiuXian.Core.PanelLayer.Apply(equipmentPanel, new Vector2(940f, 600f));
+            XiuXian.Core.PanelLayer.Apply(skillPanel, new Vector2(820f, 580f));
+            XiuXian.Core.PanelLayer.Apply(shopPanel, new Vector2(960f, 600f));
         }
 
-        /// <summary>动态补后4格技能栏（7/8/9/0键），排在原6格后面。</summary>
+        /// <summary>动态创建10格技能栏，全部用代码控制，不用Editor拖的。</summary>
         void ExtendSkillBarToTen()
         {
-            if (skillCooldownOverlays != null && skillCooldownOverlays.Length >= 10) return;
             var canvas = GetComponentInParent<Canvas>() ?? FindObjectOfType<Canvas>();
             if (canvas == null) return;
 
-            // 扩展数组到10
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var icons = new Image[10];
             var overlays = new Image[10];
             var nameTexts = new Text[10];
             var costTexts = new Text[10];
-            for (int i = 0; i < 6; i++)
-            {
-                icons[i] = skillIcons[i];
-                overlays[i] = skillCooldownOverlays[i];
-                nameTexts[i] = skillNameTexts != null && i < skillNameTexts.Length ? skillNameTexts[i] : null;
-                costTexts[i] = skillCostTexts != null && i < skillCostTexts.Length ? skillCostTexts[i] : null;
-            }
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            for (int i = 6; i < 10; i++)
+            for (int i = 0; i < 10; i++)
             {
                 var slot = new GameObject("SkillSlot_" + (i + 1), typeof(RectTransform));
                 slot.transform.SetParent(canvas.transform, false);
                 var srt = (RectTransform)slot.transform;
                 srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0.5f, 0f);
-                // 原6格从x=-130开始，每格52px；后4格接着排
-                srt.anchoredPosition = new Vector2(-130f + i * 52f, 40f);
-                srt.sizeDelta = new Vector2(48f, 48f);
+                srt.anchoredPosition = new Vector2(-234f + i * 52f, 40f);
+                srt.sizeDelta = new Vector2(48f, 60f);
+
+                // 格子背景
                 var bg = slot.AddComponent<Image>();
-                bg.color = new Color(0.15f, 0.15f, 0.2f, 0.9f);
-                icons[i] = bg;
+                bg.color = XiuXian.Core.UITheme.C("ui.c053");
+
+                // 技能图标层
+                var iconGO = new GameObject("Icon", typeof(RectTransform));
+                iconGO.transform.SetParent(slot.transform, false);
+                var irt = (RectTransform)iconGO.transform;
+                irt.anchorMin = new Vector2(0.5f, 1f);
+                irt.anchorMax = new Vector2(0.5f, 1f);
+                irt.pivot = new Vector2(0.5f, 1f);
+                irt.anchoredPosition = new Vector2(0f, -2f);
+                irt.sizeDelta = new Vector2(44f, 44f);
+                var icon = iconGO.AddComponent<Image>();
+                icon.enabled = false;
+                icon.raycastTarget = false;
+                icons[i] = icon;
 
                 // 冷却遮罩
                 var ovGO = new GameObject("Cooldown", typeof(RectTransform));
@@ -136,14 +179,14 @@ namespace XiuXian.UI
                 ort.anchorMin = Vector2.zero; ort.anchorMax = Vector2.one;
                 ort.offsetMin = ort.offsetMax = Vector2.zero;
                 var ov = ovGO.AddComponent<Image>();
-                ov.color = new Color(0f, 0f, 0f, 0.6f);
+                ov.color = XiuXian.Core.UITheme.C("ui.c024");
                 ov.type = Image.Type.Filled;
                 ov.fillMethod = Image.FillMethod.Vertical;
                 ov.fillAmount = 0f;
                 overlays[i] = ov;
                 ovGO.SetActive(false);
 
-                // 键位角标（7/8/9/0）
+                // 键位角标
                 var keyGO = new GameObject("KeyHint", typeof(RectTransform));
                 keyGO.transform.SetParent(slot.transform, false);
                 var krt = (RectTransform)keyGO.transform;
@@ -155,19 +198,21 @@ namespace XiuXian.UI
                 kt.text = i == 9 ? "0" : (i + 1).ToString();
                 kt.fontSize = 12;
                 kt.alignment = TextAnchor.UpperLeft;
-                kt.color = new Color(1f, 1f, 1f, 0.6f);
+                kt.color = XiuXian.Core.UITheme.C("ui.c066");
                 kt.raycastTarget = false;
 
                 // 技能名
                 var nGO = new GameObject("SkillName", typeof(RectTransform));
                 nGO.transform.SetParent(slot.transform, false);
                 var nrt = (RectTransform)nGO.transform;
-                nrt.anchorMin = Vector2.zero; nrt.anchorMax = Vector2.one;
-                nrt.offsetMin = new Vector2(1f, 10f); nrt.offsetMax = new Vector2(-1f, -1f);
+                nrt.anchorMin = new Vector2(0f, 0f); nrt.anchorMax = new Vector2(1f, 0f);
+                nrt.pivot = new Vector2(0.5f, 0f);
+                nrt.anchoredPosition = new Vector2(0f, 16f);
+                nrt.sizeDelta = new Vector2(48f, 14f);
                 var nt = nGO.AddComponent<Text>();
                 nt.font = font;
-                nt.fontSize = 11;
-                nt.alignment = TextAnchor.MiddleCenter;
+                nt.fontSize = 10;
+                nt.alignment = TextAnchor.LowerCenter;
                 nt.color = Color.white;
                 nt.raycastTarget = false;
                 nameTexts[i] = nt;
@@ -177,14 +222,14 @@ namespace XiuXian.UI
                 cGO.transform.SetParent(slot.transform, false);
                 var crt = (RectTransform)cGO.transform;
                 crt.anchorMin = new Vector2(0f, 0f); crt.anchorMax = new Vector2(1f, 0f);
-                crt.pivot = new Vector2(0.5f, 1f);
-                crt.anchoredPosition = new Vector2(0f, -2f);
-                crt.sizeDelta = new Vector2(0f, 14f);
+                crt.pivot = new Vector2(0.5f, 0f);
+                crt.anchoredPosition = new Vector2(0f, 2f);
+                crt.sizeDelta = new Vector2(48f, 12f);
                 var ct = cGO.AddComponent<Text>();
                 ct.font = font;
-                ct.fontSize = 10;
-                ct.alignment = TextAnchor.MiddleCenter;
-                ct.color = new Color(0.7f, 0.85f, 1f);
+                ct.fontSize = 9;
+                ct.alignment = TextAnchor.LowerCenter;
+                ct.color = XiuXian.Core.UITheme.C("ui.c108");
                 ct.raycastTarget = false;
                 costTexts[i] = ct;
             }
@@ -193,6 +238,7 @@ namespace XiuXian.UI
             skillCooldownOverlays = overlays;
             skillNameTexts = nameTexts;
             skillCostTexts = costTexts;
+            Debug.Log("[技能栏] 10格技能栏全部用代码重建完成");
         }
 
         /// <summary>
@@ -209,13 +255,278 @@ namespace XiuXian.UI
 
         int selectedSkillSlot = 0;
         GameObject[] skillSlotButtons;
+        SkillManager sm; // 缓存SkillManager引用，避免每次都FindObjectOfType
+        System.Collections.Generic.Dictionary<string, Sprite> iconCache; // 缓存技能图标
+        string tempMsg = ""; // 临时提示信息，升级后显示
+
+        // ===== 修炼面板（C 键）内容 =====
+        Text cultInfoText, cultExpLabel, cultBrkLabel, cultStateText, cultBreakText, cultGainText;
+        Image cultExpFill, cultBrkFill;
+        float cultRefreshAt;
+
+        void BuildCultivationPanelContent()
+        {
+            if (cultivationPanel == null) return;
+            XiuXian.Core.PanelLayer.Apply(cultivationPanel, new Vector2(640f, 500f));
+            var bg = cultivationPanel.GetComponent<Image>();
+            if (bg == null) bg = cultivationPanel.AddComponent<Image>();
+            bg.color = XiuXian.Core.UITheme.C("ui.c084");
+
+            for (int i = cultivationPanel.transform.childCount - 1; i >= 0; i--)
+            {
+                var ch = cultivationPanel.transform.GetChild(i);
+                if (ch.name != "Title") Destroy(ch.gameObject);
+            }
+
+            cultInfoText = MakeCultText("CultInfo", 14, new Vector2(20f, -48f), new Vector2(600f, 168f), TextAnchor.UpperLeft);
+            var cultTitle = MakeCultText("CultHead", 16, new Vector2(20f, -12f), new Vector2(600f, 26f), TextAnchor.MiddleLeft);
+            cultTitle.text = "修炼 · 境界与修为";
+            cultTitle.color = XiuXian.Core.UITheme.C("pal.gold_soft");
+
+            cultExpLabel = MakeCultText("ExpLabel", 13, new Vector2(20f, -216f), new Vector2(600f, 20f), TextAnchor.MiddleLeft);
+            cultExpFill = MakeCultBar("ExpBar", new Vector2(20f, -240f), new Vector2(600f, 16f), "ui.c111", "pal.gold_soft");
+            cultBrkLabel = MakeCultText("BrkLabel", 13, new Vector2(20f, -268f), new Vector2(600f, 20f), TextAnchor.MiddleLeft);
+            cultBrkFill = MakeCultBar("BrkBar", new Vector2(20f, -292f), new Vector2(600f, 16f), "ui.c111", "ui.c226");
+
+            MakeCultButton("打坐/停 (M)", new Vector2(20f, -338f), new Vector2(150f, 42f), () =>
+            {
+                if (cultivation != null) cultivation.ToggleMeditation();
+                RefreshCultivationPanelContent();
+            });
+            MakeCultButton("突破 (Tab)", new Vector2(182f, -338f), new Vector2(150f, 42f), () =>
+            {
+                if (cultivation == null) return;
+                var p = playerStats != null ? playerStats.profile : null;
+                if (p != null && p.level < 9)
+                    ShowNotification(XiuXian.Core.TextTable.Format("BREAK_NeedLevel", "升满本境界 9 级才能突破（当前 {0}/9）", p.level));
+                else
+                    ShowNotification(cultivation.TryBreakthrough()
+                        ? XiuXian.Core.TextTable.Get("BREAK_Ok", "突破成功！")
+                        : XiuXian.Core.TextTable.Get("BREAK_Fail", "突破失败，心境不稳…"));
+                RefreshCultivationPanelContent();
+            });
+
+            cultStateText = MakeCultText("State", 12, new Vector2(344f, -338f), new Vector2(156f, 42f), TextAnchor.MiddleLeft);
+
+            // 下半区：突破门槛 + 修为构成（两块信息卡填满面板）
+            MakeCultBox("CultLowerBox", new Vector2(16f, -388f), new Vector2(608f, 100f));
+            cultBreakText = MakeCultText("BreakCond", 13, new Vector2(20f, -396f), new Vector2(292f, 88f), TextAnchor.UpperLeft);
+            cultGainText = MakeCultText("CultGain", 13, new Vector2(320f, -396f), new Vector2(292f, 88f), TextAnchor.UpperLeft);
+            var divGo = new GameObject("CultDivider", typeof(RectTransform));
+            divGo.transform.SetParent(cultivationPanel.transform, false);
+            var divRt = (RectTransform)divGo.transform;
+            divRt.anchorMin = divRt.anchorMax = new Vector2(0f, 1f);
+            divRt.pivot = new Vector2(0f, 1f);
+            divRt.anchoredPosition = new Vector2(312f, -392f);
+            divRt.sizeDelta = new Vector2(1f, 92f);
+            var divImg = divGo.AddComponent<Image>();
+            divImg.color = XiuXian.Core.UITheme.C("pal.gold_soft");
+            divImg.raycastTarget = false;
+
+            RefreshCultivationPanelContent();
+        }
+
+        Text MakeCultText(string name, int size, Vector2 pos, Vector2 size2, TextAnchor anchor)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(cultivationPanel.transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size2;
+            var t = go.AddComponent<Text>();
+            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.fontSize = size;
+            t.alignment = anchor;
+            t.color = XiuXian.Core.UITheme.C("ui.c050");
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        Image MakeCultBar(string name, Vector2 pos, Vector2 size2, string bgKey, string fillKey)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(cultivationPanel.transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size2;
+            var bgImg = go.AddComponent<Image>();
+            bgImg.color = XiuXian.Core.UITheme.C(bgKey);
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform));
+            fillGo.transform.SetParent(go.transform, false);
+            var frt = (RectTransform)fillGo.transform;
+            frt.anchorMin = new Vector2(0f, 0f);
+            frt.anchorMax = new Vector2(0f, 1f);
+            frt.pivot = new Vector2(0f, 0.5f);
+            frt.offsetMin = Vector2.zero;
+            frt.offsetMax = Vector2.zero;
+            frt.sizeDelta = new Vector2(0f, 0f);
+            frt.anchoredPosition = Vector2.zero;
+            var fill = fillGo.AddComponent<Image>();
+            fill.color = XiuXian.Core.UITheme.C(fillKey);
+            return fill;
+        }
+
+        void MakeCultBox(string name, Vector2 pos, Vector2 size2)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(cultivationPanel.transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size2;
+            var img = go.AddComponent<Image>();
+            img.color = XiuXian.Core.UITheme.C("ui.c111");
+            img.raycastTarget = false;
+        }
+
+        void MakeCultButton(string label, Vector2 pos, Vector2 size2, UnityEngine.Events.UnityAction act)
+        {
+            var go = new GameObject("Btn_" + label, typeof(RectTransform));
+            go.transform.SetParent(cultivationPanel.transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size2;
+            var img = go.AddComponent<Image>();
+            img.color = XiuXian.Core.UITheme.C("ui.c111");
+            var btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(act);
+
+            var tGo = new GameObject("Text", typeof(RectTransform));
+            tGo.transform.SetParent(go.transform, false);
+            var trt = (RectTransform)tGo.transform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = trt.offsetMax = Vector2.zero;
+            var t = tGo.AddComponent<Text>();
+            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.fontSize = 14;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.color = Color.white;
+            t.text = label;
+        }
+
+        void SetCultBar(Image fill, float ratio)
+        {
+            if (fill == null) return;
+            var rt = fill.rectTransform;
+            var parent = rt.parent as RectTransform;
+            float w = parent != null ? parent.rect.width : 480f;
+            rt.sizeDelta = new Vector2(w * Mathf.Clamp01(ratio), 0f);
+        }
+
+        void RefreshCultivationPanelContent()
+        {
+            if (cultivationPanel == null || cultInfoText == null) return;
+            var p = playerStats != null ? playerStats.profile : null;
+
+            string realmLine = "境界：未知";
+            long cur = 0, need = 0;
+            float rate = 0f, brk = 0f;
+            bool meditating = false;
+            if (p != null)
+                realmLine = "境界：" + p.realm.GetName() + " · " + p.stage + "　本境界 " + p.level + "/9 级";
+            if (cultivation != null)
+            {
+                cultivation.GetCultivationDisplay(out cur, out need);
+                rate = cultivation.GetCultivationRate();
+                brk = cultivation.GetBreakthroughProgress();
+                meditating = cultivation.isMeditating;
+            }
+
+            var root = p != null && !string.IsNullOrEmpty(p.rootId) ? XiuXian.Core.RootTable.Get(p.rootId) : null;
+            string rootLine = root != null
+                ? "灵根：" + root.name + "（修炼 x" + XiuXian.Core.RootTable.CultSpeedMul(p.rootId).ToString("0.0") + "）"
+                : "灵根：未觉醒（可去灵根台测灵根）";
+
+            var meridian = FindObjectOfType<XiuXian.Cultivation.MeridianSystem>();
+            string meridianLine = meridian != null
+                ? "经脉：已通 " + meridian.Count + " / " + XiuXian.Core.MeridianTable.All.Count + " 穴"
+                : "经脉：未初始化";
+
+            string vipLine = "仙缘 " + XiuXian.Vip.VipSystem.Level + " 级 · 打坐加成 +" +
+                             Mathf.RoundToInt(XiuXian.Vip.VipSystem.MeditationBonus * 100f) + "%";
+
+            cultInfoText.text = realmLine + "\n" + rootLine + "\n" + meridianLine + "\n" + vipLine +
+                                "\n修炼速度：" + (rate > 0f ? rate.ToString("0") + "/秒" : "未打坐（按 M 或下方按钮开始）");
+            cultInfoText.color = XiuXian.Core.UITheme.C("ui.c050");
+
+            cultExpLabel.text = "修为：" + cur + " / " + need + "　（" + (need > 0 ? (cur * 100f / need).ToString("0.0") : "0") + "%）";
+            SetCultBar(cultExpFill, need > 0 ? cur / (float)need : 0f);
+
+            cultBrkLabel.text = "突破进度：" + (brk * 100f).ToString("0.0") + "%　" +
+                                (p != null && p.level >= 9 ? "（已满 9 级，可按 Tab 突破）" : "（需先升满 9 级）");
+            SetCultBar(cultBrkFill, brk);
+
+            if (cultStateText != null)
+            {
+                cultStateText.text = meditating ? "状态：打坐中" : "状态：站立";
+                cultStateText.color = meditating ? XiuXian.Core.UITheme.C("pal.gold_soft") : XiuXian.Core.UITheme.C("ui.c050");
+            }
+
+            // 突破门槛：下一境界 / 等级 / 境界经验 / 成功率（全部取自境界数据与存档，不写死）
+            if (cultBreakText != null)
+            {
+                var nd = cultivation != null ? cultivation.GetNextRealmData() : null;
+                long brkNeed = p != null ? p.GetRealmExpForBreakthrough() : 0;
+                long brkHave = p != null ? p.realmExp : 0;
+                float chance = 1f;
+                bool tribulation = false;
+                if (nd != null)
+                {
+                    tribulation = nd.requiresTribulation;
+                    chance = p != null && p.realm == XiuXian.Data.CultivationRealm.Mortal
+                        ? 1f
+                        : Mathf.Clamp01(nd.baseBreakthroughChance + (p != null ? p.breakthroughChance : 0f));
+                }
+                string nextLine = nd != null
+                    ? "下一境界：" + nd.realmName + (tribulation ? "（需渡劫）" : "")
+                    : "下一境界：已至巅峰";
+                string lvLine = p != null
+                    ? "等级：" + p.level + "/9　境界经验：" + brkHave + " / " + brkNeed
+                    : "等级：--";
+                string chanceLine = nd != null
+                    ? "成功率：" + (chance * 100f).ToString("0") + "%" + (p != null && p.level < 9 ? "（未满 9 级，尚不可突破）" : "")
+                    : "成功率：--";
+                cultBreakText.text = "◆ 突破门槛\n" + nextLine + "\n" + lvLine + "\n" + chanceLine;
+            }
+
+            // 修为构成：基础 × 角色 × 灵根 × 天候 × 仙缘，最终合计来自 GetCultivationRate
+            if (cultGainText != null)
+            {
+                float baseRate = cultivation != null ? cultivation.baseCultivationRate : 0f;
+                float charMul = playerStats != null ? playerStats.FinalCultivationSpeed : 1f;
+                float rootMul = p != null ? XiuXian.Core.RootTable.CultSpeedMul(p.rootId) : 1f;
+                float weatherMul = XiuXian.World.WeatherSystem.CultSpeedMul;
+                float vipPct = XiuXian.Vip.VipSystem.MeditationBonus;
+                cultGainText.text = "◆ 修为构成\n" +
+                                    "基础：" + baseRate.ToString("0.#") + "/秒 × 角色 " + charMul.ToString("0.00") + "\n" +
+                                    "× 灵根 " + rootMul.ToString("0.00") + " × 天候 " + weatherMul.ToString("0.00") + "\n" +
+                                    "× 仙缘 +" + Mathf.RoundToInt(vipPct * 100f) + "%　合计 " +
+                                    (rate > 0f ? rate.ToString("0.#") + "/秒" : "0（待打坐）");
+            }
+        }
 
         /// <summary>技能面板内容：5列2行网格小格子，点击选中显示详情</summary>
         void BuildSkillPanelContent()
         {
             if (skillPanel == null) return;
-            var prt = skillPanel.GetComponent<RectTransform>();
-            if (prt != null) prt.sizeDelta = new Vector2(560f, 520f);
+            XiuXian.Core.PanelLayer.Apply(skillPanel, new Vector2(820f, 580f));
+
+            // 把面板背景改成不透明的深灰色
+            var panelBg = skillPanel.GetComponent<Image>();
+            if (panelBg == null) panelBg = skillPanel.AddComponent<Image>();
+            panelBg.color = XiuXian.Core.UITheme.C("ui.c084"); // 不透明
+
             var sm = FindObjectOfType<SkillManager>();
             if (sm == null) return;
             // 清空旧内容
@@ -225,11 +536,14 @@ namespace XiuXian.UI
                 if (child.name != "Title") Destroy(child.gameObject);
             }
             skillSlotButtons = new GameObject[10];
-            // 5列2行网格：格子80x80，间距10
-            float startX = 40f;
-            float startY = -60f;
+            // 5列2行网格：格子 90×70，间距 10；放大后整体居中
             float cellW = 90f;
             float cellH = 70f;
+            var prt2 = skillPanel.GetComponent<RectTransform>();
+            float panelW = prt2 != null ? prt2.sizeDelta.x : 820f;
+            float gridW = 5f * cellW + 4f * 10f;
+            float startX = Mathf.Max(20f, (panelW - gridW) * 0.5f);
+            float startY = -70f;
             for (int i = 0; i < 10; i++)
             {
                 int slot = i;
@@ -246,20 +560,33 @@ namespace XiuXian.UI
                 crt.anchoredPosition = new Vector2(x, y);
                 crt.sizeDelta = new Vector2(cellW, cellH);
                 var cimg = cellGo.AddComponent<Image>();
-                cimg.color = new Color(0.12f, 0.14f, 0.2f, 0.9f);
+                cimg.color = XiuXian.Core.UITheme.C("ui.c111"); // 不透明背景
                 // 格子文字（技能名+等级）
                 var txtGo = new GameObject("Text", typeof(RectTransform));
                 txtGo.transform.SetParent(cellGo.transform, false);
                 var trt = (RectTransform)txtGo.transform;
-                trt.anchorMin = trt.anchorMax = Vector2.one;
-                trt.offsetMin = Vector2.zero;
-                trt.offsetMax = Vector2.zero;
+                trt.anchorMin = new Vector2(0f, 0f);
+                trt.anchorMax = new Vector2(1f, 0f);
+                trt.offsetMin = new Vector2(0f, 0f);
+                trt.offsetMax = new Vector2(0f, 20f);
                 var txt = txtGo.AddComponent<Text>();
                 txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                txt.fontSize = 13;
-                txt.alignment = TextAnchor.MiddleCenter;
+                txt.fontSize = 11;
+                txt.alignment = TextAnchor.LowerCenter;
                 txt.color = Color.white;
-                txt.text = $"{i+1}.\nLv.1";
+                txt.text = ""; // 文字在RefreshSkillPanelContent里设置
+
+                // 格子图标
+                var iconGo = new GameObject("Icon", typeof(RectTransform));
+                iconGo.transform.SetParent(cellGo.transform, false);
+                var irt = (RectTransform)iconGo.transform;
+                irt.anchorMin = new Vector2(0.5f, 1f);
+                irt.anchorMax = new Vector2(0.5f, 1f);
+                irt.pivot = new Vector2(0.5f, 0.5f);
+                irt.anchoredPosition = new Vector2(0f, -22f);
+                irt.sizeDelta = new Vector2(40f, 40f);
+                var icon = iconGo.AddComponent<Image>();
+                icon.color = Color.white;
                 // 点击选中
                 var btn = cellGo.AddComponent<Button>();
                 btn.onClick.AddListener(() => {
@@ -274,10 +601,10 @@ namespace XiuXian.UI
             var drt = (RectTransform)detailGo.transform;
             drt.anchorMin = drt.anchorMax = new Vector2(0f, 1f);
             drt.pivot = new Vector2(0f, 1f);
-            drt.anchoredPosition = new Vector2(20f, -230f);
-            drt.sizeDelta = new Vector2(520f, 200f);
+            drt.anchoredPosition = new Vector2(20f, -250f);
+            drt.sizeDelta = new Vector2(780f, 300f);
             var dimg = detailGo.AddComponent<Image>();
-            dimg.color = new Color(0.08f, 0.09f, 0.13f, 0.95f);
+            dimg.color = XiuXian.Core.UITheme.C("ui.c112"); // 不透明
             // 详情文字
             var dtxtGo = new GameObject("DetailText", typeof(RectTransform));
             dtxtGo.transform.SetParent(detailGo.transform, false);
@@ -300,25 +627,52 @@ namespace XiuXian.UI
             urt.anchorMin = urt.anchorMax = new Vector2(1f, 0f);
             urt.pivot = new Vector2(1f, 0f);
             urt.anchoredPosition = new Vector2(-15f, 15f);
-            urt.sizeDelta = new Vector2(120f, 36f);
+            urt.sizeDelta = new Vector2(100f, 40f); // 按钮小一点，就放"升级"两个字
             var uimg = upBtnGo.AddComponent<Image>();
-            uimg.color = new Color(0.2f, 0.5f, 0.25f, 0.9f);
+            uimg.color = XiuXian.Core.UITheme.C("ui.c113"); // 绿色按钮
+            // 升级失败提示文字，紧跟在详情文字下面一行
+            var costGo = new GameObject("CostText", typeof(RectTransform));
+            costGo.transform.SetParent(detailGo.transform, true);
+            var costRt = (RectTransform)costGo.transform;
+            costRt.anchorMin = new Vector2(0, 1);
+            costRt.anchorMax = new Vector2(1, 1);
+            costRt.pivot = new Vector2(0, 1);
+            costRt.anchoredPosition = new Vector2(15f, -118f); // 紧挨着升级消耗下面一行
+            costRt.sizeDelta = new Vector2(-30f, 25f);
+            var costTxt = costGo.AddComponent<Text>();
+            costTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            costTxt.fontSize = 14;
+            costTxt.alignment = TextAnchor.UpperLeft;
+            costTxt.color = Color.yellow;
+            costTxt.text = "";
+            costTxt.raycastTarget = false;
+            // 按钮里面的"升级"两个字
             var utxtGo = new GameObject("Text", typeof(RectTransform));
-            utxtGo.transform.SetParent(upBtnGo.transform, false);
+            utxtGo.transform.SetParent(upBtnGo.transform, true);
             var utrt = (RectTransform)utxtGo.transform;
-            utrt.anchorMin = utrt.anchorMax = Vector2.one;
-            utrt.offsetMin = Vector2.zero;
-            utrt.offsetMax = Vector2.zero;
+            utrt.anchorMin = new Vector2(0,0);
+            utrt.anchorMax = new Vector2(1,1);
+            utrt.offsetMin = new Vector2(0,0);
+            utrt.offsetMax = new Vector2(0,0);
             var utxt = utxtGo.AddComponent<Text>();
             utxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            utxt.fontSize = 13;
+            utxt.fontSize = 16;
+            utxt.fontStyle = FontStyle.Bold;
             utxt.alignment = TextAnchor.MiddleCenter;
             utxt.color = Color.white;
             utxt.text = "升级";
+            utxt.raycastTarget = false;
             var ubtn = upBtnGo.AddComponent<Button>();
             ubtn.onClick.AddListener(() => {
-                if (sm.UpgradeSkill(selectedSkillSlot)) ShowNotification("技能升级成功！");
-                else ShowNotification("升级失败（金币或经验不足）");
+                bool success = sm.UpgradeSkill(selectedSkillSlot);
+                if (success)
+                {
+                    tempMsg = "升级成功！";
+                }
+                else
+                {
+                    tempMsg = $"升级失败：{sm.lastUpgradeFailReason}";
+                }
                 RefreshSkillPanelContent();
             });
             RefreshSkillPanelContent();
@@ -328,7 +682,8 @@ namespace XiuXian.UI
         void RefreshSkillPanelContent()
         {
             if (skillPanel == null) return;
-            var sm = FindObjectOfType<SkillManager>();
+            // 缓存SkillManager引用，不要每次都FindObjectOfType
+            if (sm == null) sm = FindObjectOfType<SkillManager>();
             if (sm == null) return;
             // 更新格子显示
             for (int i = 0; i < 10; i++)
@@ -342,14 +697,31 @@ namespace XiuXian.UI
                 if (skill == null)
                 {
                     txt.text = $"{i+1}.\n(空)";
-                    cimg.color = new Color(0.1f, 0.11f, 0.16f, 0.9f);
+                    cimg.color = XiuXian.Core.UITheme.C("ui.c114");
                     continue;
                 }
-                txt.text = $"{i+1}. {skill.skillName}\nLv.{skill.skillLevel}";
+                txt.text = $"{skill.skillName}\nLv.{skill.skillLevel}";
+                // 加载技能图标（缓存，不要每次都Resources.Load）
+                var icon = cellGo.transform.Find("Icon").GetComponent<Image>();
+                if (!string.IsNullOrEmpty(skill.iconPath))
+                {
+                    if (iconCache == null) iconCache = new System.Collections.Generic.Dictionary<string, Sprite>();
+                    if (!iconCache.TryGetValue(skill.iconPath, out var sprite))
+                    {
+                        var tex = Resources.Load<Texture2D>(skill.iconPath);
+                        if (tex != null)
+                        {
+                            Rect rect = new Rect(0, 0, tex.width, tex.height);
+                            sprite = Sprite.Create(tex, rect, new Vector2(0.5f, 0.5f));
+                        }
+                        iconCache[skill.iconPath] = sprite;
+                    }
+                    icon.sprite = sprite;
+                }
                 // 选中高亮
                 cimg.color = (i == selectedSkillSlot)
-                    ? new Color(0.3f, 0.5f, 0.8f, 0.95f)
-                    : new Color(0.12f, 0.14f, 0.2f, 0.9f);
+                    ? XiuXian.Core.UITheme.C("ui.c115")
+                    : XiuXian.Core.UITheme.C("ui.c116");
             }
             // 更新详情
             var detailGo = skillPanel.transform.Find("SkillDetail");
@@ -357,11 +729,13 @@ namespace XiuXian.UI
             var dtxt = detailGo.transform.Find("DetailText").GetComponent<Text>();
             var upBtn = detailGo.transform.Find("UpgradeBtn");
             var utxt = upBtn.transform.Find("Text").GetComponent<Text>();
+            var costTxt = detailGo.transform.Find("CostText").GetComponent<Text>();
             var sk = sm.equippedSkills[selectedSkillSlot];
             if (sk == null)
             {
                 dtxt.text = "空槽位";
                 utxt.text = "升级";
+                costTxt.text = "";
                 return;
             }
             // 技能类型：攻击型 vs 辅助型
@@ -383,14 +757,55 @@ namespace XiuXian.UI
                 _ => "未知技能"
             };
             float curCd = sk.cooldown * (1f - (sk.skillLevel - 1) * 0.05f);
+            float nextCd = sk.cooldown * (1f - sk.skillLevel * 0.05f);
+            // 计算当前和下一级的效果数值
+            float curMult = 1 + (sk.skillLevel - 1) * 0.15f;
+            float nextMult = 1 + sk.skillLevel * 0.15f;
+            float curEff = sk.effectValue1 * curMult;
+            float nextEff = sk.effectValue1 * nextMult;
+            float addEff = nextEff - curEff;
+            // 根据技能类型显示对应数值
+            string effDesc;
+            if (isAttack)
+            {
+                // 伤害型技能：根据攻击力计算伤害
+                float atk = sm.GetComponent<XiuXian.Character.CharacterStats>().profile.attack;
+                float curDmg = atk * 1.0f * curMult; // 基础伤害=攻击力
+                float nextDmg = atk * 1.0f * nextMult;
+                float addDmg = nextDmg - curDmg;
+                effDesc = $"伤害：约{curDmg:F0} → 下一级约{nextDmg:F0} (+{addDmg:F0})";
+            }
+            else
+            {
+                effDesc = sk.effectType switch
+                {
+                    "治疗" => $"恢复生命：{curEff:F0}% → 下一级 {nextEff:F0}% (+{addEff:F0}%)",
+                    "加防御" => $"防御加成：{curEff:F0} → 下一级 {nextEff:F0} (+{addEff:F0})",
+                    "加攻击" => $"攻击加成：{curEff:F0}% → 下一级 {nextEff:F0}% (+{addEff:F0}%)",
+                    "护盾" => $"护盾值：{curEff:F0} → 下一级 {nextEff:F0} (+{addEff:F0})",
+                    "免伤" => $"免伤时间：{curEff:F0}秒 → 下一级 {nextEff:F0}秒 (+{addEff:F0}秒)",
+                    "加速" => $"冲刺距离：{curEff:F0} → 下一级 {nextEff:F0} (+{addEff:F0})",
+                    _ => $"效果提升：+15%每级"
+                };
+            }
             int goldCost; long expCost;
             sm.GetUpgradeCost(selectedSkillSlot, out goldCost, out expCost);
             string maxTag = sk.skillLevel >= sk.maxSkillLevel ? "（满级）" : "";
             dtxt.text = $"<b>{sk.skillName}</b>  Lv.{sk.skillLevel}/10 {maxTag}\n" +
-                $"类型：{typeStr}　冷却：{curCd:F1}s\n" +
+                $"类型：{typeStr}　冷却：{curCd:F1}s → 下一级 {nextCd:F1}s\n" +
                 $"{desc}\n" +
-                $"升级效果：{bonusStr}，冷却-5%";
-            utxt.text = sk.skillLevel >= sk.maxSkillLevel ? "满级" : $"{goldCost}金/{expCost}经验";
+                $"{effDesc}\n" +
+                $"升级消耗：{goldCost}金 / {expCost}修为";
+            utxt.text = "升级";
+            if (!string.IsNullOrEmpty(tempMsg))
+            {
+                costTxt.text = tempMsg;
+                tempMsg = ""; // 显示完就清空
+            }
+            else
+            {
+                costTxt.text = sk.skillLevel >= sk.maxSkillLevel ? "已满级" : $"{goldCost}金/{expCost}经验";
+            }
         }
 
         private static void FixPanelTitle(GameObject panel)
@@ -483,8 +898,17 @@ namespace XiuXian.UI
         {
             HandlePanelToggle();
             HandleSystemPanels();
+            if (cultivationPanel != null && cultivationPanel.activeSelf && cultInfoText != null &&
+                Time.unscaledTime - cultRefreshAt > 0.35f)
+            {
+                cultRefreshAt = Time.unscaledTime;
+                RefreshCultivationPanelContent();
+            }
             UpdateSkillCooldowns();
             UpdateNotification();
+            // 每帧强制刷新血条蓝条，确保掉血实时显示
+            UpdateHealthBar();
+            UpdateManaBar();
 
             // 修炼速率实时显示
             if (cultivation != null && cultivationRateText != null)
@@ -498,35 +922,61 @@ namespace XiuXian.UI
 
         private void HandlePanelToggle()
         {
+            // H 键邮箱（后台 GM 发放的东西在这里领取）
+            if (XiuXian.Core.KeyBindings.Down("PanelMail"))
+                MailPanel.Instance.Toggle();
+
             // B 键背包由新 InventoryPanel.cs 自行处理，这里不再开关旧面板
-            if (Input.GetKeyDown(KeyCode.C))
-                TogglePanel(cultivationPanel);
-            if (Input.GetKeyDown(KeyCode.E))
-                TogglePanel(equipmentPanel);
-            if (Input.GetKeyDown(KeyCode.K))
+            if (XiuXian.Core.KeyBindings.Down("PanelCultivate"))
             {
+                if (cultivationPanel != null && !cultivationPanel.activeSelf)
+                {
+                    if (cultivationPanel.transform.childCount <= 1) BuildCultivationPanelContent();
+                    else RefreshCultivationPanelContent();
+                }
+                TogglePanel(cultivationPanel);
+            }
+            if (XiuXian.Core.KeyBindings.Down("PanelEquip"))
+                TogglePanel(equipmentPanel);
+            if (XiuXian.Core.KeyBindings.Down("PanelSkill"))
+            {
+                Debug.Log($"[输入诊断] K 到达 UIManager，skillPanel={(skillPanel == null ? "null" : skillPanel.name + "/active=" + skillPanel.activeSelf)} enabled={enabled} goActive={gameObject.activeInHierarchy}");
+                if (skillPanel == null)
+                {
+                    var found = GameObject.Find("SkillPanel");
+                    if (found != null) skillPanel = found;
+                    Debug.Log($"[输入诊断] K 兜底查找 SkillPanel = {(skillPanel == null ? "未找到" : "已绑定")}");
+                }
                 if (skillPanel != null && !skillPanel.activeSelf)
                 {
-                    BuildSkillPanelContent();
+                    // 只第一次打开时重建面板，以后只刷新，避免卡顿
+                    if (skillPanel.transform.childCount <= 1) // 只有Title的话说明还没建过
+                        BuildSkillPanelContent();
+                    else
+                        RefreshSkillPanelContent();
                 }
                 TogglePanel(skillPanel);
                 if (skillPanel != null && skillPanel.activeSelf) RefreshSkillPanelContent();
             }
 
             // Tab 键尝试突破（需境界内升满 9 级）
-            if (Input.GetKeyDown(KeyCode.Tab) && cultivation != null)
+            if (XiuXian.Core.KeyBindings.Down("PanelBreakthrough") && cultivation != null)
             {
                 var p = playerStats != null ? playerStats.profile : null;
                 if (p != null && p.level < 9)
-                    ShowNotification($"升满本境界 9 级才能突破（当前 {p.level}/9，按U升级）");
+                    ShowNotification(XiuXian.Core.TextTable.Format("BREAK_NeedLevel", "升满本境界 9 级才能突破（当前 {0}/9，按 {1} 升级）", p.level, XiuXian.Core.KeyBindings.Label("PanelPill", "U")));
                 else
-                    ShowNotification(cultivation.TryBreakthrough() ? "突破成功！" : "突破失败，心境不稳…");
+                    ShowNotification(cultivation.TryBreakthrough()
+                        ? XiuXian.Core.TextTable.Get("BREAK_Ok", "突破成功！")
+                        : XiuXian.Core.TextTable.Get("BREAK_Fail", "突破失败，心境不稳…"));
             }
 
             // U 键手动升级一级
-            if (Input.GetKeyDown(KeyCode.U) && playerStats != null)
+            if (XiuXian.Core.KeyBindings.Down("PanelPill") && playerStats != null)
             {
-                ShowNotification(playerStats.TryLevelUp() ? "升级成功！" : "经验不足，无法升级");
+                ShowNotification(playerStats.TryLevelUp()
+                    ? XiuXian.Core.TextTable.Get("LEVEL_Ok", "升级成功！")
+                    : XiuXian.Core.TextTable.Get("LEVEL_NoExp", "经验不足，无法升级"));
             }
         }
 
@@ -560,9 +1010,10 @@ namespace XiuXian.UI
             }
 
             currentShop = shop;
+            XiuXian.Core.PanelLayer.Apply(shopPanel, new Vector2(960f, 600f));
             shopPanel.SetActive(true);
             RefreshShopUI();
-            ShowNotification($"欢迎光临{shop.shopName}（按 F 关闭）");
+            ShowNotification(XiuXian.Core.TextTable.Format("SHOP_Welcome", "欢迎光临{0}（按 {1} 关闭）", shop.shopName, XiuXian.Core.KeyBindings.Label("Interact", "F")));
         }
 
         /// <summary>
@@ -592,7 +1043,7 @@ namespace XiuXian.UI
         {
             if (!Application.isPlaying || currentShop == null || playerStats == null || playerStats.profile == null) return;
             if (shopTitleText != null)
-                shopTitleText.text = $"{currentShop.shopName}  金币:{playerStats.profile.gold}  灵石:{playerStats.profile.spiritStones}";
+                shopTitleText.text = XiuXian.Core.TextTable.Format("ui.shop_title", "{0}  金币:{1}  灵石:{2}", currentShop.shopName, playerStats.profile.gold, playerStats.profile.spiritStones);
 
             // 买列表
             if (shopBuyContent != null)
@@ -638,7 +1089,7 @@ namespace XiuXian.UI
                 (spirit ? playerStats.profile.spiritStones : playerStats.profile.gold) >= item.buyPrice;
 
             var row = NewShopRow(shopBuyContent, "Buy_" + item.itemName,
-                new Color(0.10f, 0.12f, 0.16f, 0.95f), rarity);
+                XiuXian.Core.UITheme.C("ui.c083"), rarity);
 
             CreateRowIcon(row.transform, rarity, GetItemGlyph(item));
 
@@ -646,26 +1097,26 @@ namespace XiuXian.UI
             label.fontStyle = FontStyle.Bold;
             LayoutRowLabel(label, 0f, 0.56f, true, 56f, 0.5f, 1f);
 
-            var desc = CreateLabel(row.transform, "Desc", DescribeItem(item), 13, new Color(0.66f, 0.70f, 0.78f));
+            var desc = CreateLabel(row.transform, "Desc", DescribeItem(item), 13, XiuXian.Core.UITheme.C("ui.c032"));
             LayoutRowLabel(desc, 0f, 0.56f, true, 56f, 0f, 0.5f);
 
             var price = CreateLabel(row.transform, "Price", $"{item.buyPrice} {entry.currency.GetName()}", 16,
-                affordable ? (spirit ? new Color(0.65f, 0.85f, 1f) : new Color(1f, 0.85f, 0.4f))
-                           : new Color(0.55f, 0.35f, 0.35f));
+                affordable ? (spirit ? XiuXian.Core.UITheme.C("ui.c117") : XiuXian.Core.UITheme.C("ui.c118"))
+                           : XiuXian.Core.UITheme.C("ui.c119"));
             price.fontStyle = FontStyle.Bold;
             LayoutRowLabel(price, 0.56f, 1f, false, 0f, 0.5f, 1f);
             price.alignment = TextAnchor.MiddleRight;
 
             var action = CreateLabel(row.transform, "Action", affordable ? "点击购买" : "钱不够", 12,
-                affordable ? new Color(0.75f, 0.78f, 0.84f) : new Color(0.5f, 0.4f, 0.4f));
+                affordable ? XiuXian.Core.UITheme.C("ui.c028") : XiuXian.Core.UITheme.C("ui.c120"));
             LayoutRowLabel(action, 0.56f, 1f, false, 0f, 0f, 0.5f);
             action.alignment = TextAnchor.MiddleRight;
 
             var btn = row.AddComponent<Button>();
             btn.targetGraphic = row.GetComponent<Image>();
             var colors = btn.colors;
-            colors.highlightedColor = new Color(1.3f, 1.3f, 1.3f, 1f);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            colors.highlightedColor = XiuXian.Core.UITheme.C("ui.c027");
+            colors.pressedColor = XiuXian.Core.UITheme.C("pal.btn_highlight");
             btn.colors = colors;
             Shop.ShopEntry captured = entry;
             btn.onClick.AddListener(() =>
@@ -682,7 +1133,7 @@ namespace XiuXian.UI
             Color rarity = GetItemRarityColor(item);
 
             var row = NewShopRow(shopSellContent, "Sell_" + invIndex + "_" + item.itemName,
-                new Color(0.13f, 0.11f, 0.09f, 0.95f), rarity);
+                XiuXian.Core.UITheme.C("ui.c122"), rarity);
 
             CreateRowIcon(row.transform, rarity, GetItemGlyph(item));
 
@@ -690,23 +1141,23 @@ namespace XiuXian.UI
             label.fontStyle = FontStyle.Bold;
             LayoutRowLabel(label, 0f, 0.56f, true, 56f, 0.5f, 1f);
 
-            var countLabel = CreateLabel(row.transform, "Count", $"持有 x{count}", 13, new Color(0.66f, 0.70f, 0.78f));
+            var countLabel = CreateLabel(row.transform, "Count", $"持有 x{count}", 13, XiuXian.Core.UITheme.C("ui.c032"));
             LayoutRowLabel(countLabel, 0f, 0.56f, true, 56f, 0f, 0.5f);
 
-            var price = CreateLabel(row.transform, "Price", $"{item.sellPrice} 金币", 16, new Color(0.6f, 1f, 0.65f));
+            var price = CreateLabel(row.transform, "Price", $"{item.sellPrice} 金币", 16, XiuXian.Core.UITheme.C("ui.c026"));
             price.fontStyle = FontStyle.Bold;
             LayoutRowLabel(price, 0.56f, 1f, false, 0f, 0.5f, 1f);
             price.alignment = TextAnchor.MiddleRight;
 
-            var action = CreateLabel(row.transform, "Action", "点击出售", 12, new Color(0.75f, 0.78f, 0.84f));
+            var action = CreateLabel(row.transform, "Action", "点击出售", 12, XiuXian.Core.UITheme.C("ui.c028"));
             LayoutRowLabel(action, 0.56f, 1f, false, 0f, 0f, 0.5f);
             action.alignment = TextAnchor.MiddleRight;
 
             var btn = row.AddComponent<Button>();
             btn.targetGraphic = row.GetComponent<Image>();
             var colors = btn.colors;
-            colors.highlightedColor = new Color(1.3f, 1.3f, 1.3f, 1f);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            colors.highlightedColor = XiuXian.Core.UITheme.C("ui.c027");
+            colors.pressedColor = XiuXian.Core.UITheme.C("pal.btn_highlight");
             btn.colors = colors;
             int captured = invIndex;
             btn.onClick.AddListener(() =>
@@ -772,10 +1223,10 @@ namespace XiuXian.UI
         {
             if (item.itemType == ItemType.Equipment && item.linkedEquipment != null)
                 return item.linkedEquipment.GetRarityColor();
-            if (item.buyPrice >= 3000) return new Color(1f, 0.55f, 0.2f);   // 橙：仙品丹药
-            if (item.buyPrice >= 800) return new Color(0.75f, 0.5f, 1f);    // 紫：贵重
-            if (item.buyPrice >= 250) return new Color(0.4f, 0.75f, 1f);    // 蓝：良品
-            return new Color(0.85f, 0.88f, 0.92f);                          // 白：普通
+            if (item.buyPrice >= 3000) return XiuXian.Core.UITheme.C("ui.c025");   // 橙：仙品丹药
+            if (item.buyPrice >= 800) return XiuXian.Core.UITheme.C("ui.c023");    // 紫：贵重
+            if (item.buyPrice >= 250) return XiuXian.Core.UITheme.C("ui.c133");    // 蓝：良品
+            return XiuXian.Core.UITheme.C("pal.text_bright");                          // 白：普通
         }
 
         private static string GetItemGlyph(ItemData item)
@@ -832,10 +1283,10 @@ namespace XiuXian.UI
         public void UpdateHealthBar()
         {
             if (playerStats == null || healthBar == null) return;
-            healthBar.maxValue = playerStats.FinalMaxHealth;
-            healthBar.value = playerStats.profile.currentHealth;
-            SetBarText(ref healthBarText, healthBar, "血量 " + FmtPair(
-                (long)Mathf.Round(healthBar.value), (long)Mathf.Round(healthBar.maxValue)));
+            healthBar.maxValue = Mathf.FloorToInt(playerStats.FinalMaxHealth);
+            healthBar.value = Mathf.Floor(playerStats.profile.currentHealth);
+            SetBarText(ref healthBarText, healthBar, XiuXian.Core.TextTable.Get("ui.hp", "血量") + " " + FmtPair(
+                Mathf.FloorToInt(healthBar.value), Mathf.FloorToInt(healthBar.maxValue)));
         }
 
         public void UpdateManaBar()
@@ -843,7 +1294,7 @@ namespace XiuXian.UI
             if (playerStats == null || manaBar == null) return;
             manaBar.maxValue = playerStats.FinalMaxMana;
             manaBar.value = playerStats.profile.currentMana;
-            SetBarText(ref manaBarText, manaBar, "法力 " + FmtPair(
+            SetBarText(ref manaBarText, manaBar, XiuXian.Core.TextTable.Get("ui.mp", "法力") + " " + FmtPair(
                 (long)Mathf.Round(manaBar.value), (long)Mathf.Round(manaBar.maxValue)));
         }
 
@@ -854,7 +1305,7 @@ namespace XiuXian.UI
             cultivation.GetCultivationDisplay(out cur, out need);
             cultivationBar.maxValue = need;
             cultivationBar.value = cur > need ? need : cur;
-            SetBarText(ref cultivationBarText, cultivationBar, "修为 " + FmtPair(cur, need));
+            SetBarText(ref cultivationBarText, cultivationBar, XiuXian.Core.TextTable.Get("ui.culti", "修为") + " " + FmtPair(cur, need));
         }
 
         /// <summary>
@@ -897,7 +1348,7 @@ namespace XiuXian.UI
                 label.alignment = TextAnchor.MiddleCenter;
                 label.raycastTarget = false;
                 var shadow = go.AddComponent<Shadow>();
-                shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                shadow.effectColor = XiuXian.Core.UITheme.C("ui.c123");
                 shadow.effectDistance = new Vector2(1f, -1f);
             }
             var rt = label.rectTransform;
@@ -917,18 +1368,18 @@ namespace XiuXian.UI
             if (realmText)
             {
                 if (p.realm == CultivationRealm.Mortal)
-                    realmText.text = string.Format("境界 {0}", p.realm.GetName());
+                    realmText.text = XiuXian.Core.TextTable.Format("ui.realm_name", "境界 {0}", p.realm.GetName());
                 else
                 {
                     int totalLv = (int)p.realm * 9 + p.GetRealmLevel();
-                    realmText.text = string.Format("境界 {0} {1}/9  等级{2}", p.realm.GetName(), p.GetRealmLevel(), totalLv);
+                    realmText.text = XiuXian.Core.TextTable.Format("ui.realm_lv", "境界 {0} {1}/9  等级{2}", p.realm.GetName(), p.GetRealmLevel(), totalLv);
                 }
             }
             if (classNameText) classNameText.text = p.GetClassName();
             if (spiritStoneText) spiritStoneText.text = $"{p.spiritStones}";
             if (goldText) goldText.text = $"{p.gold}";
             if (shopPanel != null && shopPanel.activeSelf && currentShop != null && shopTitleText != null)
-                shopTitleText.text = $"{currentShop.shopName}  金币:{p.gold}  灵石:{p.spiritStones}";
+                shopTitleText.text = XiuXian.Core.TextTable.Format("ui.shop_title", "{0}  金币:{1}  灵石:{2}", currentShop.shopName, p.gold, p.spiritStones);
 
             // 黄条 = 当前境界内经验进度（满 9 级即可按 Tab 突破），条内显示数字
             if (expBar != null)
@@ -937,7 +1388,7 @@ namespace XiuXian.UI
                 long shownExp = p.realmExp > needExp ? needExp : p.realmExp;
                 expBar.maxValue = needExp;
                 expBar.value = shownExp;
-                SetBarText(ref expBarText, expBar, "经验 " + FmtPair(shownExp, needExp));
+                SetBarText(ref expBarText, expBar, XiuXian.Core.TextTable.Get("ui.exp", "经验") + " " + FmtPair(shownExp, needExp));
             }
 
             UpdateHealthBar();
@@ -961,11 +1412,33 @@ namespace XiuXian.UI
 
                 var skill = (i < skillManager.equippedSkills.Length) ? skillManager.equippedSkills[i] : null;
 
+                // 技能图标
+                if (skillIcons != null && i < skillIcons.Length && skillIcons[i] != null)
+                {
+                    if (skill != null && skill.icon != null)
+                    {
+                        skillIcons[i].sprite = skill.icon;
+                        skillIcons[i].enabled = true;
+                        skillIcons[i].color = Color.white;
+                    }
+                    else if (skill != null && skill.icon == null)
+                    {
+                        // 有技能但没图标，显示默认灰色
+                        skillIcons[i].enabled = false;
+                    }
+                    else
+                    {
+                        skillIcons[i].enabled = false;
+                    }
+                }
+
                 // 技能名（槽位中央）：未装备显示空槽提示
                 if (skillNameTexts != null && i < skillNameTexts.Length && skillNameTexts[i] != null)
                 {
                     skillNameTexts[i].text = skill != null ? skill.skillName : "—";
-                    skillNameTexts[i].color = skill != null ? Color.white : new Color(1f, 1f, 1f, 0.35f);
+                    skillNameTexts[i].color = skill != null ? Color.white : XiuXian.Core.UITheme.C("ui.c124");
+                    skillNameTexts[i].fontSize = 10; // 强制小号，避免竖排
+                    skillNameTexts[i].alignment = TextAnchor.LowerCenter;
                 }
 
                 // 耗蓝 / 冷却剩余（槽位下方小字）
@@ -1010,7 +1483,7 @@ namespace XiuXian.UI
             // 透明可点击图：让 ScrollRect 能收到滚轮与拖拽事件
             var img = host.GetComponent<Image>();
             if (img == null) img = host.gameObject.AddComponent<Image>();
-            img.color = new Color(1f, 1f, 1f, 0.02f);
+            img.color = XiuXian.Core.UITheme.C("ui.c125");
             img.raycastTarget = true;
 
             if (host.GetComponent<RectMask2D>() == null) host.gameObject.AddComponent<RectMask2D>();
@@ -1059,17 +1532,61 @@ namespace XiuXian.UI
             if (inventory == null || inventoryContent == null) return;
             if (inventoryList == null) inventoryList = EnsureScrollable(inventoryContent, "Inventory");
 
-            for (int i = inventoryRows.Count - 1; i >= 0; i--)
+            // 左下角固定货币栏，随时能看，缓存引用
+            var canvas = GetComponentInParent<Canvas>() ?? FindObjectOfType<Canvas>();
+            if (canvas != null)
             {
-                if (inventoryRows[i] != null) Destroy(inventoryRows[i]);
+                if (_cachedGoldTxt == null)
+                {
+                    var currencyGo = new GameObject("AlwaysShowCurrency", typeof(RectTransform));
+                    currencyGo.transform.SetParent(canvas.transform, false);
+                    var currencyRt = (RectTransform)currencyGo.transform;
+                    currencyRt.anchorMin = new Vector2(0, 0);
+                    currencyRt.anchorMax = new Vector2(0, 0);
+                    currencyRt.pivot = new Vector2(0, 0);
+                    currencyRt.anchoredPosition = new Vector2(10f, 10f);
+                    currencyRt.sizeDelta = new Vector2(220f, 55f);
+                    var currencyBg = currencyGo.AddComponent<Image>();
+                    currencyBg.color = XiuXian.Core.UITheme.C("ui.c126");
+                    currencyGo.transform.SetAsLastSibling();
+                    string[] names = { "金币", "灵石", "灵玉" };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var rowGo = new GameObject($"{names[i]}Row", typeof(RectTransform));
+                        rowGo.transform.SetParent(currencyGo.transform, false);
+                        var rowRt = (RectTransform)rowGo.transform;
+                        rowRt.anchorMin = new Vector2(0, 1);
+                        rowRt.anchorMax = new Vector2(1, 1);
+                        rowRt.pivot = new Vector2(0, 1);
+                        rowRt.anchoredPosition = new Vector2(10f, -3f - i * 17f);
+                        rowRt.sizeDelta = new Vector2(-20f, 17f);
+                        var rowTxt = rowGo.AddComponent<Text>();
+                        rowTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                        rowTxt.fontSize = 14;
+                        rowTxt.alignment = TextAnchor.MiddleLeft;
+                        rowTxt.color = Color.white;
+                        rowTxt.text = $"{names[i]}：0";
+                        if (i == 0) _cachedGoldTxt = rowTxt;
+                        else if (i == 1) _cachedStoneTxt = rowTxt;
+                        else _cachedJadeTxt = rowTxt;
+                    }
+                }
+                // 用缓存引用更新
+                if (playerStats != null && playerStats.profile != null)
+                {
+                    if (_cachedGoldTxt != null) _cachedGoldTxt.text = XiuXian.Core.TextTable.Format("ui.gold_label", "金币：{0}", playerStats.profile.gold);
+                    if (_cachedStoneTxt != null) _cachedStoneTxt.text = XiuXian.Core.TextTable.Format("ui.stone_label", "灵石：{0}", playerStats.profile.spiritStones);
+                    if (_cachedJadeTxt != null) _cachedJadeTxt.text = XiuXian.Core.TextTable.Format("ui.jade_label", "灵玉：{0}", playerStats.profile.jade);
+                }
             }
-            inventoryRows.Clear();
 
-            var slots = inventory.inventory;
+            // 只在第一次打开的时候创建物品行，后面只更新数值，不销毁重建，解决卡顿
+            bool needRebuild = (inventoryRows.Count == 0);
 
             // 按物品分组（保持首次出现顺序），再把每组的槽位数量打包成 ≤999 的行
             var order = new List<ItemData>();
             var byItem = new Dictionary<ItemData, List<int>>();
+            var slots = inventory.inventory;
             for (int i = 0; i < slots.Count; i++)
             {
                 if (slots[i] == null || slots[i].IsEmpty) continue;
@@ -1078,11 +1595,12 @@ namespace XiuXian.UI
                 list.Add(i);
             }
 
+            // 如果物品数量变了才重建，否则只更新
+            int totalRows = 0;
             foreach (var it in order)
             {
                 var idxs = byItem[it];
                 int rowSum = 0;
-                var rowSlots = new List<int>();
                 foreach (int idx in idxs)
                 {
                     int rem = slots[idx].count;
@@ -1090,21 +1608,54 @@ namespace XiuXian.UI
                     {
                         int take = Mathf.Min(rem, MaxRowStack - rowSum);
                         rowSum += take; rem -= take;
-                        if (!rowSlots.Contains(idx)) rowSlots.Add(idx);
                         if (rowSum >= MaxRowStack)
                         {
-                            inventoryRows.Add(CreateInventoryRow(it, rowSum, new List<int>(rowSlots)));
-                            rowSum = 0; rowSlots.Clear();
+                            totalRows++;
+                            rowSum = 0;
                         }
                     }
                 }
-                if (rowSum > 0) inventoryRows.Add(CreateInventoryRow(it, rowSum, new List<int>(rowSlots)));
+                if (rowSum > 0) totalRows++;
             }
+            if (totalRows != inventoryRows.Count) needRebuild = true;
 
-            if (inventoryRows.Count == 0)
+            if (needRebuild)
             {
-                var empty = CreateLabel(inventoryList, "EmptyTip", "背包是空的", 20, Color.gray);
-                inventoryRows.Add(empty.gameObject);
+                // 物品数量变了才全量重建
+                for (int i = inventoryRows.Count - 1; i >= 0; i--)
+                {
+                    if (inventoryRows[i] != null) Destroy(inventoryRows[i]);
+                }
+                inventoryRows.Clear();
+
+                foreach (var it in order)
+                {
+                    var idxs = byItem[it];
+                    int rowSum = 0;
+                    var rowSlots = new List<int>();
+                    foreach (int idx in idxs)
+                    {
+                        int rem = slots[idx].count;
+                        while (rem > 0)
+                        {
+                            int take = Mathf.Min(rem, MaxRowStack - rowSum);
+                            rowSum += take; rem -= take;
+                            if (!rowSlots.Contains(idx)) rowSlots.Add(idx);
+                            if (rowSum >= MaxRowStack)
+                            {
+                                inventoryRows.Add(CreateInventoryRow(it, rowSum, new List<int>(rowSlots)));
+                                rowSum = 0; rowSlots.Clear();
+                            }
+                        }
+                    }
+                    if (rowSum > 0) inventoryRows.Add(CreateInventoryRow(it, rowSum, new List<int>(rowSlots)));
+                }
+
+                if (inventoryRows.Count == 0)
+                {
+                    var empty = CreateLabel(inventoryList, "EmptyTip", "背包是空的", 20, Color.gray);
+                    inventoryRows.Add(empty.gameObject);
+                }
             }
         }
 
@@ -1121,10 +1672,10 @@ namespace XiuXian.UI
             bool clickable = item.itemType == ItemType.Consumable || item.itemType == ItemType.Equipment
                 || item.itemName == "灵石";   // 灵石物品可点击兑换成灵石货币
             bg.color = item.itemType == ItemType.Consumable
-                ? new Color(0.2f, 0.28f, 0.22f, 0.95f)
+                ? XiuXian.Core.UITheme.C("ui.c127")
                 : item.itemType == ItemType.Equipment
-                    ? new Color(0.3f, 0.26f, 0.18f, 0.95f)
-                    : new Color(0.2f, 0.2f, 0.25f, 0.95f);
+                    ? XiuXian.Core.UITheme.C("ui.c128")
+                    : XiuXian.Core.UITheme.C("ui.c129");
 
             var label = CreateLabel(row.transform, "Name", $"{item.itemName}  x{shownCount}", 20, Color.white);
             var lrt = label.GetComponent<RectTransform>();
@@ -1135,7 +1686,7 @@ namespace XiuXian.UI
             lrt.offsetMax = new Vector2(0f, 0f);
             lrt.sizeDelta = Vector2.zero;
 
-            var effect = CreateLabel(row.transform, "Effect", DescribeItem(item), 16, new Color(0.8f, 0.85f, 0.9f));
+            var effect = CreateLabel(row.transform, "Effect", DescribeItem(item), 16, XiuXian.Core.UITheme.C("pal.text_sub"));
             var ert = effect.GetComponent<RectTransform>();
             ert.anchorMin = new Vector2(0.42f, 0f);
             ert.anchorMax = new Vector2(0.78f, 1f);
@@ -1152,7 +1703,7 @@ namespace XiuXian.UI
             mrt.anchorMin = new Vector2(0f, 0f); mrt.anchorMax = new Vector2(0.78f, 1f);
             mrt.offsetMin = mrt.offsetMax = Vector2.zero;
             var mainImg = mainGO.AddComponent<Image>();
-            mainImg.color = new Color(0f, 0f, 0f, 0f); // 透明但可接收点击
+            mainImg.color = XiuXian.Core.UITheme.C("ui.c130"); // 透明但可接收点击
             var btn = mainGO.AddComponent<Button>();
             btn.targetGraphic = mainImg;
             btn.interactable = clickable;
@@ -1174,7 +1725,7 @@ namespace XiuXian.UI
             drt.anchorMax = new Vector2(0.98f, 0.85f);
             drt.offsetMin = drt.offsetMax = Vector2.zero;
             var dropImg = dropGO.AddComponent<Image>();
-            dropImg.color = new Color(0.55f, 0.2f, 0.2f, 0.95f);
+            dropImg.color = XiuXian.Core.UITheme.C("ui.c131");
             var dropBtn = dropGO.AddComponent<Button>();
             dropBtn.targetGraphic = dropImg;
             var dropLabel = CreateLabel(dropGO.transform, "DropText", "丢弃", 16, Color.white);
@@ -1198,7 +1749,7 @@ namespace XiuXian.UI
                     int take = Mathf.Min(remaining, s.count);
                     if (inventory.RemoveItemAt(idx, take)) remaining -= take;
                 }
-                ShowNotification($"丢弃了 {item.itemName} x{countCaptured - remaining}" + (remaining > 0 ? "（部分背包变动）" : ""));
+                ShowNotification(XiuXian.Core.TextTable.Format("INV_DiscardCount", "丢弃了 {0} x{1}{2}", item.itemName, countCaptured - remaining, remaining > 0 ? "（部分背包变动）" : ""));
                 RefreshInventoryUI();
             });
 
@@ -1267,7 +1818,7 @@ namespace XiuXian.UI
 
             var bg = row.AddComponent<Image>();
             EquipmentData equip = inventory.GetEquipped(slot);
-            bg.color = equip != null ? new Color(0.22f, 0.26f, 0.35f, 0.95f) : new Color(0.14f, 0.14f, 0.18f, 0.9f);
+            bg.color = equip != null ? XiuXian.Core.UITheme.C("ui.c132") : XiuXian.Core.UITheme.C("ui.c110");
 
             string left = equip != null ? $"{slot.GetName()}：{equip.equipmentName}" : $"{slot.GetName()}：（空）";
             var label = CreateLabel(row.transform, "Name", left, 20, equip != null ? Color.white : Color.gray);
@@ -1280,7 +1831,7 @@ namespace XiuXian.UI
             lrt.sizeDelta = Vector2.zero;
 
             string right = equip != null ? $"攻{equip.baseBonus.attack:F0} 防{equip.baseBonus.defense:F0} ｜点击卸下" : "在背包中点击装备穿戴";
-            var info = CreateLabel(row.transform, "Info", right, 16, new Color(0.8f, 0.85f, 0.9f));
+            var info = CreateLabel(row.transform, "Info", right, 16, XiuXian.Core.UITheme.C("pal.text_sub"));
             var irt = info.GetComponent<RectTransform>();
             irt.anchorMin = new Vector2(0.55f, 0f);
             irt.anchorMax = new Vector2(1f, 1f);
@@ -1298,7 +1849,7 @@ namespace XiuXian.UI
                 btn.onClick.AddListener(() =>
                 {
                     var old = inventory.Unequip(captured);
-                    if (old != null) ShowNotification($"卸下了 {old.equipmentName}");
+                    if (old != null) ShowNotification(XiuXian.Core.TextTable.Format("INV_Unequip", "卸下了 {0}", old.equipmentName));
                     RefreshEquipmentUI();
                     RefreshInventoryUI();
                 });
@@ -1335,12 +1886,29 @@ namespace XiuXian.UI
 
         private void HandleSystemPanels()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (XiuXian.Core.KeyBindings.Down("LangToggle"))
+            {
+                XiuXian.Core.TextTable.SetLanguage(!XiuXian.Core.TextTable.IsEnglish);
+                UpdateHUD();
+                var meridian = FindObjectOfType<XiuXian.Cultivation.MeridianSystem>();
+                if (meridian != null) meridian.RefreshLabels();
+                if (InventoryPanel.Instance != null) InventoryPanel.Instance.RefreshLabels();
+                if (XiuXian.Dungeon.DungeonSystem.Instance != null) XiuXian.Dungeon.DungeonSystem.Instance.RefreshLabels();
+                // 左下角货币栏是缓存引用，这里直接补一次，避免切语言后还是中文
+                if (_cachedGoldTxt != null && playerStats != null && playerStats.profile != null)
+                    _cachedGoldTxt.text = XiuXian.Core.TextTable.Format("ui.gold_label", "金币：{0}", playerStats.profile.gold);
+                if (_cachedStoneTxt != null && playerStats != null && playerStats.profile != null)
+                    _cachedStoneTxt.text = XiuXian.Core.TextTable.Format("ui.stone_label", "灵石：{0}", playerStats.profile.spiritStones);
+                if (_cachedJadeTxt != null && playerStats != null && playerStats.profile != null)
+                    _cachedJadeTxt.text = XiuXian.Core.TextTable.Format("ui.jade_label", "灵玉：{0}", playerStats.profile.jade);
+                ShowNotification(XiuXian.Core.TextTable.Get("ui.lang", "语言已切换"));
+            }
+            if (XiuXian.Core.KeyBindings.Down("Close"))
             {
                 if (pausePanel != null && pausePanel.activeSelf) ClosePause();
                 else OpenPause();
             }
-            if (Input.GetKeyDown(KeyCode.P))
+            if (XiuXian.Core.KeyBindings.Down("PanelPause"))
             {
                 bool willOpen = charPanel == null || !charPanel.activeSelf;
                 if (charPanel == null) BuildCharPanel();
@@ -1395,12 +1963,12 @@ namespace XiuXian.UI
             rt.sizeDelta = size;
             rt.anchoredPosition = pos;
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.16f, 0.2f, 0.3f, 1f);
+            img.color = XiuXian.Core.UITheme.C("pal.btn_bg");
             var b = go.AddComponent<Button>();
             b.targetGraphic = img;
             var c = b.colors;
-            c.highlightedColor = new Color(1.3f, 1.3f, 1.4f, 1f);
-            c.pressedColor = new Color(0.8f, 0.8f, 0.9f, 1f);
+            c.highlightedColor = XiuXian.Core.UITheme.C("ui.c121");
+            c.pressedColor = XiuXian.Core.UITheme.C("pal.text_soft");
             b.colors = c;
             var t = SysText(go.transform, "Label", label, 18, Color.white, TextAnchor.MiddleCenter);
             t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one;
@@ -1420,16 +1988,16 @@ namespace XiuXian.UI
             prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one;
             prt.offsetMin = prt.offsetMax = Vector2.zero;
             var dim = pausePanel.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.6f);   // 全屏压暗
+            dim.color = XiuXian.Core.UITheme.C("ui.c024");   // 全屏压暗
 
             var box = new GameObject("Box", typeof(RectTransform));
             box.transform.SetParent(pausePanel.transform, false);
             var brt = box.GetComponent<RectTransform>();
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
-            brt.sizeDelta = new Vector2(420f, 380f);
-            box.AddComponent<Image>().color = new Color(0.06f, 0.07f, 0.11f, 0.97f);
+            brt.sizeDelta = new Vector2(420f, 450f);
+            box.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c109");
 
-            var title = SysText(box.transform, "Title", "修行暂歇", 28, new Color(1f, 0.87f, 0.5f), TextAnchor.MiddleCenter);
+            var title = SysText(box.transform, "Title", "修行暂歇", 28, XiuXian.Core.UITheme.C("pal.gold"), TextAnchor.MiddleCenter);
             var trt = title.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f); trt.anchorMax = new Vector2(1f, 1f);
             trt.pivot = new Vector2(0.5f, 1f);
@@ -1441,20 +2009,24 @@ namespace XiuXian.UI
                 new Vector2(0.5f, 1f), new Vector2(300f, 46f), new Vector2(0f, -146f), () =>
                 {
                     Core.GameManager.Instance?.SaveGame();
-                    ShowNotification(Core.GameManager.Instance != null ? "游戏已保存" : "存档系统未就绪");
+                    ShowNotification(Core.GameManager.Instance != null
+                ? XiuXian.Core.TextTable.Get("SAVE_Ok", "游戏已保存")
+                : XiuXian.Core.TextTable.Get("SAVE_NotReady", "存档系统未就绪"));
                 });
             SysButton(box.transform, "Load", "读取进度",
                 new Vector2(0.5f, 1f), new Vector2(300f, 46f), new Vector2(0f, -202f), () =>
                 {
                     if (Core.GameManager.Instance != null && Core.GameManager.Instance.LoadGame())
                     {
-                        ShowNotification("已读取存档");
+                        ShowNotification(XiuXian.Core.TextTable.Get("LOAD_Ok", "已读取存档"));
                         if (playerStats != null) BindPlayer(UnityEngine.GameObject.FindGameObjectWithTag("Player"));
                     }
-                    else ShowNotification("没有找到存档");
+                    else ShowNotification(XiuXian.Core.TextTable.Get("LOAD_None", "没有找到存档"));
                 });
+            SysButton(box.transform, "Settings", "设置（分辨率/音量）",
+                new Vector2(0.5f, 1f), new Vector2(300f, 46f), new Vector2(0f, -258f), () => SettingsPanel.Show());
             SysButton(box.transform, "Quit", "退出游戏",
-                new Vector2(0.5f, 1f), new Vector2(300f, 46f), new Vector2(0f, -258f), () =>
+                new Vector2(0.5f, 1f), new Vector2(300f, 46f), new Vector2(0f, -314f), () =>
                 {
                     Time.timeScale = 1f;   // 防止带 0 倍速退出
 #if UNITY_EDITOR
@@ -1465,7 +2037,7 @@ namespace XiuXian.UI
                 });
 
             var tip = SysText(box.transform, "Tip", "按 P 查看角色详细属性", 14,
-                new Color(0.6f, 0.65f, 0.75f), TextAnchor.MiddleCenter);
+                XiuXian.Core.UITheme.C("ui.c039"), TextAnchor.MiddleCenter);
             var tiprt = tip.rectTransform;
             tiprt.anchorMin = new Vector2(0f, 0f); tiprt.anchorMax = new Vector2(1f, 0f);
             tiprt.pivot = new Vector2(0.5f, 0f);
@@ -1473,11 +2045,11 @@ namespace XiuXian.UI
         }
 
         // ---- 属性面板视觉常量（与商城鎏金风格一致） ----
-        private static readonly Color CpGold = new Color(1f, 0.87f, 0.5f);
-        private static readonly Color CpDim = new Color(0.62f, 0.66f, 0.74f);
-        private static readonly Color CpBody = new Color(0.93f, 0.91f, 0.83f);
-        private static readonly Color CpCardBg = new Color(0.078f, 0.09f, 0.118f, 1f);
-        private static readonly Color CpPlus = new Color(0.55f, 0.9f, 0.55f);
+        private static readonly Color CpGold = XiuXian.Core.UITheme.C("pal.gold");
+        private static readonly Color CpDim = XiuXian.Core.UITheme.C("ui.c095");
+        private static readonly Color CpBody = XiuXian.Core.UITheme.C("pal.text_main");
+        private static readonly Color CpCardBg = XiuXian.Core.UITheme.C("ui.c085");
+        private static readonly Color CpPlus = XiuXian.Core.UITheme.C("ui.c086");
 
         // 面板内坐标约定：left/top/right/bottom 均为相对「内层容器」的偏移，
         // 横向 left 正、right 负；纵向 top/bottom 都是负数（距顶边向下）。
@@ -1494,7 +2066,7 @@ namespace XiuXian.UI
             prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
             prt.sizeDelta = new Vector2(860f, 620f);
             // 金色边框：面板底色即边框色，内层深色向内缩 3px
-            charPanel.AddComponent<Image>().color = new Color(0.72f, 0.58f, 0.28f, 1f);
+            charPanel.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c087");
 
             var inner = new GameObject("Inner", typeof(RectTransform));
             inner.transform.SetParent(charPanel.transform, false);
@@ -1502,13 +2074,13 @@ namespace XiuXian.UI
             irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one;
             irt.offsetMin = new Vector2(3f, 3f); irt.offsetMax = new Vector2(-3f, -3f);
             var innerImg = inner.AddComponent<Image>();
-            innerImg.color = new Color(0.043f, 0.051f, 0.067f, 0.985f);
+            innerImg.color = XiuXian.Core.UITheme.C("ui.c088");
             innerImg.raycastTarget = false;
             Transform root = inner.transform;
 
             // ---- 标题栏：装饰星 ─ 标题 ─ 装饰星 ─ 关闭按钮，四者互不重叠 ----
             var headerGO = CpRect(root, "Header", 8f, -8f, 838f, 54f);
-            headerGO.AddComponent<Image>().color = new Color(0.086f, 0.071f, 0.043f, 1f);
+            headerGO.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c089");
 
             var title = CpText(headerGO.transform, "Title", "角 色 属 性", 26, CpGold,
                 TextAnchor.MiddleCenter, 240f, -12f, 320f, 30f);
@@ -1520,7 +2092,7 @@ namespace XiuXian.UI
             var closeBtn = SysButton(headerGO.transform, "CharCloseButton", "关闭 (P)",
                 new Vector2(1f, 1f), new Vector2(92f, 34f), new Vector2(-60f, -27f),
                 () => { if (charPanel != null) charPanel.SetActive(false); });
-            closeBtn.GetComponent<Image>().color = new Color(0.55f, 0.16f, 0.14f, 1f);
+            closeBtn.GetComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c090");
 
             // ---- 概览条 ----
             var overview = CpCard(root, "Overview", 16f, -72f, 822f, 88f);
@@ -1528,17 +2100,17 @@ namespace XiuXian.UI
                 18f, -8f, 786f, 30f);
             charFields["Realm"] = CpText(overview.transform, "Realm", "", 16, CpBody, TextAnchor.MiddleLeft,
                 18f, -40f, 500f, 22f);
-            charFields["Power"] = CpText(overview.transform, "Power", "", 18, new Color(1f, 0.55f, 0.3f), TextAnchor.MiddleRight,
+            charFields["Power"] = CpText(overview.transform, "Power", "", 18, XiuXian.Core.UITheme.C("ui.c091"), TextAnchor.MiddleRight,
                 520f, -36f, 286f, 28f);
             charFields["Currency"] = CpText(overview.transform, "Currency", "", 15, CpDim, TextAnchor.MiddleLeft,
                 18f, -62f, 786f, 20f);
 
             // ---- 左列上：战斗属性（基础 / 加成 / 最终） ----
             var combat = CpCard(root, "Combat", 16f, -172f, 408f, 268f);
-            CpSectionTitle(combat.transform, "◆ 战斗属性", new Color(1f, 0.85f, 0.45f));
+            CpSectionTitle(combat.transform, "◆ 战斗属性", XiuXian.Core.UITheme.C("pal.gold_light"));
             CpColumnHeaders(combat.transform);
-            CpStatRow(combat.transform, "生命", "HP", new Color(1f, 0.45f, 0.4f), 0);
-            CpStatRow(combat.transform, "法力", "MP", new Color(0.45f, 0.65f, 1f), 1);
+            CpStatRow(combat.transform, "生命", "HP", XiuXian.Core.UITheme.C("ui.c092"), 0);
+            CpStatRow(combat.transform, "法力", "MP", XiuXian.Core.UITheme.C("ui.c044"), 1);
             CpStatRow(combat.transform, "攻击", "ATK", CpBody, 2);
             CpStatRow(combat.transform, "防御", "DEF", CpBody, 3);
             CpStatRow(combat.transform, "身法", "SPD", CpBody, 4);
@@ -1547,7 +2119,7 @@ namespace XiuXian.UI
 
             // ---- 左列下：临时增益 ----
             var buff = CpCard(root, "Buff", 16f, -452f, 408f, 88f);
-            CpSectionTitle(buff.transform, "◆ 临时增益", new Color(0.55f, 0.9f, 0.95f));
+            CpSectionTitle(buff.transform, "◆ 临时增益", XiuXian.Core.UITheme.C("ui.c093"));
             charFields["BuffLine"] = CpText(buff.transform, "BuffLine", "", 15, CpBody, TextAnchor.MiddleLeft,
                 14f, -40f, 380f, 24f);
             charFields["BuffNote"] = CpText(buff.transform, "BuffNote", "", 13, CpDim, TextAnchor.MiddleLeft,
@@ -1555,7 +2127,7 @@ namespace XiuXian.UI
 
             // ---- 右列上：修炼信息 ----
             var cult = CpCard(root, "Cultivation", 430f, -172f, 408f, 158f);
-            CpSectionTitle(cult.transform, "◆ 修炼", new Color(0.75f, 0.6f, 1f));
+            CpSectionTitle(cult.transform, "◆ 修炼", XiuXian.Core.UITheme.C("ui.c094"));
             charFields["CultPoints"] = CpLine(cult.transform, "CultPoints", 0);
             charFields["CultTarget"] = CpLine(cult.transform, "CultTarget", 1);
             charFields["CultSpeed"] = CpLine(cult.transform, "CultSpeed", 2);
@@ -1563,7 +2135,7 @@ namespace XiuXian.UI
 
             // ---- 右列下：已穿戴装备 ----
             var equip = CpCard(root, "Equip", 430f, -342f, 408f, 198f);
-            CpSectionTitle(equip.transform, "◆ 已穿戴", new Color(0.6f, 1f, 0.65f));
+            CpSectionTitle(equip.transform, "◆ 已穿戴", XiuXian.Core.UITheme.C("ui.c026"));
             charFields["EquipList"] = CpText(equip.transform, "EquipList", "", 14, CpBody, TextAnchor.UpperLeft,
                 14f, -42f, 380f, 144f);
 
@@ -1611,7 +2183,7 @@ namespace XiuXian.UI
 
         private void CpDeco(Transform parent, string name, TextAnchor align, float left, float top, float width)
         {
-            CpText(parent, name, "✦ ✦ ✦", 13, new Color(0.85f, 0.72f, 0.35f, 0.9f), align,
+            CpText(parent, name, "✦ ✦ ✦", 13, XiuXian.Core.UITheme.C("ui.c096"), align,
                 left, top, width, 22f);
         }
 
@@ -1646,7 +2218,7 @@ namespace XiuXian.UI
                 CpColNameL, top, CpColNameR - CpColNameL, h);
             nameT.fontStyle = FontStyle.Bold;
             charFields[key + "_Base"] = CpText(card, key + "_Base", "", 15,
-                new Color(0.78f, 0.8f, 0.85f), TextAnchor.MiddleRight,
+                XiuXian.Core.UITheme.C("ui.c107"), TextAnchor.MiddleRight,
                 CpColNameR, top, CpColBaseR - CpColNameR, h);
             charFields[key + "_Bonus"] = CpText(card, key + "_Bonus", "", 14, CpPlus, TextAnchor.MiddleRight,
                 CpColBaseR, top, CpColBonusR - CpColBaseR, h);
@@ -1700,7 +2272,12 @@ namespace XiuXian.UI
             else { ccur = p.cultivationPoints; cneed = 1; }
             SetCp("CultPoints", $"当前修为：<color=#FFDF9A>{ccur}</color>");
             SetCp("CultTarget", $"下一目标：<color=#C9CDD6>{FmtPair(ccur, cneed)}</color>");
-            SetCp("CultSpeed", $"修炼速度：×{p.cultivationSpeed:F2}{(cultivation != null && cultivation.isMeditating ? "　<color=#8CFF99>打坐中</color>" : "")}");
+            var root = XiuXian.Core.RootTable.Get(p.rootId);
+            float rootMul = root != null ? root.cultSpeed : 1f;
+            string rootTxt = root != null
+                ? $"　<color=#{UnityEngine.ColorUtility.ToHtmlStringRGB(root.color)}>灵根：{root.name}</color>"
+                : "";
+            SetCp("CultSpeed", $"修炼速度：×{p.cultivationSpeed * rootMul:F2}{rootTxt}{(cultivation != null && cultivation.isMeditating ? "　<color=#8CFF99>打坐中</color>" : "")}");
 
             if (cultivation != null)
             {
@@ -1793,7 +2370,8 @@ namespace XiuXian.UI
 
         public void ShowNotification(string message)
         {
-            if (notificationText == null) return;
+            if (notificationText == null) { Debug.Log("[提示] " + message); return; }
+            Debug.Log("[提示] " + message);
             notificationText.text = message;
             notificationText.gameObject.SetActive(true);
             notificationTimer = notificationDuration;
