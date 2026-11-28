@@ -110,21 +110,55 @@ namespace XiuXian.UI
             trt.offsetMin = new Vector2(0f, -32f);
             trt.offsetMax = new Vector2(0f, -6f);
 
-            // 网格容器
+            // 滚动宿主：标题下方到货币栏上方，超出一屏的格子可上下滑动 + 裁切
+            var scrollGo = new GameObject("GridScroll", typeof(RectTransform));
+            scrollGo.transform.SetParent(panel.transform, false);
+            var srt = (RectTransform)scrollGo.transform;
+            srt.anchorMin = new Vector2(0f, 0f);
+            srt.anchorMax = new Vector2(1f, 1f);
+            srt.offsetMin = new Vector2(10f, 40f); // 底部留40像素给货币栏
+            srt.offsetMax = new Vector2(-10f, -40f);
+            var hostImg = scrollGo.AddComponent<Image>();
+            hostImg.color = XiuXian.Core.UITheme.C("ui.c125");
+            hostImg.raycastTarget = true;
+
+            var viewport = new GameObject("Viewport", typeof(RectTransform));
+            viewport.transform.SetParent(scrollGo.transform, false);
+            var vrt = (RectTransform)viewport.transform;
+            vrt.anchorMin = Vector2.zero;
+            vrt.anchorMax = Vector2.one;
+            vrt.offsetMin = new Vector2(4f, 4f);
+            vrt.offsetMax = new Vector2(-4f, -4f);
+            var vpImg = viewport.AddComponent<Image>();
+            vpImg.color = new Color(1f, 1f, 1f, 0.02f);
+            var mask = viewport.AddComponent<Mask>();
+            mask.showMaskGraphic = false;
+
+            // 网格容器（Content）：高度随行数自适应，垂直方向滚动
             var gridGO = new GameObject("Grid", typeof(RectTransform));
-            gridGO.transform.SetParent(panel.transform, false);
+            gridGO.transform.SetParent(viewport.transform, false);
             var grt = (RectTransform)gridGO.transform;
-            grt.anchorMin = new Vector2(0f, 0f);
+            grt.anchorMin = new Vector2(0f, 1f);
             grt.anchorMax = new Vector2(1f, 1f);
-            grt.offsetMin = new Vector2(10f, 40f); // 底部留40像素给货币栏
-            grt.offsetMax = new Vector2(-10f, -40f);
+            grt.pivot = new Vector2(0.5f, 1f);
+            grt.offsetMin = grt.offsetMax = Vector2.zero;
             var grid = gridGO.AddComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(92f, 84f);
             grid.spacing = new Vector2(4f, 4f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 10;
             grid.childAlignment = TextAnchor.UpperCenter;
+            var fitter = gridGO.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             gridParent = gridGO.transform;
+
+            var scroll = scrollGo.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 28f;
+            scroll.viewport = vrt;
+            scroll.content = grt;
 
             BuildHoverTip();
 
