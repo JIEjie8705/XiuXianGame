@@ -16,6 +16,8 @@ namespace XiuXian.UI
     public class InventoryPanel : MonoBehaviour
     {
         public static InventoryPanel Instance { get; private set; }
+        /// <summary>新 B 键背包是否打开（供相机/输入层判断是否让位滚轮）。</summary>
+        public bool IsOpen => panel != null && panel.activeSelf;
 
         GameObject panel;
         Transform gridParent;
@@ -59,6 +61,8 @@ namespace XiuXian.UI
         {
             if (Instance != this) return;   // 只由当前接管实例处理按键，避免重复实例双触发
             TickHoverTip();
+            // 详情弹窗：Esc 关闭；点空白（遮罩）也关闭，避开关闭按钮太小不好点
+            if (popup != null && popup.activeSelf && Input.GetKeyDown(KeyCode.Escape)) ClosePopup();
             if (XiuXian.Core.KeyBindings.Down("PanelBag"))
             {
                 Debug.Log($"[输入诊断] B 到达 InventoryPanel，built={built} panel={(panel == null ? "null" : panel.name)} enabled={enabled}");
@@ -72,8 +76,13 @@ namespace XiuXian.UI
             if (panel == null) return;
             bool show = !panel.activeSelf;
             panel.SetActive(show);
-            if (show) Refresh();
-            else if (popup != null) popup.SetActive(false);   // 关背包时连带收起详情弹窗
+            if (show)
+            {
+                Refresh();
+                var sr = panel.GetComponentInChildren<ScrollRect>();
+                if (sr != null) sr.verticalNormalizedPosition = 1f;
+            }
+            else if (popup != null && popup.activeSelf) ClosePopup();   // 关背包时连带收起详情弹窗
         }
 
         void EnsureBuilt() { if (!built) BuildUI(); }
@@ -256,6 +265,7 @@ namespace XiuXian.UI
                 }
 
                 lastSig = sig.ToString();
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)gridParent);
             }
         }
 
@@ -433,6 +443,8 @@ namespace XiuXian.UI
         }
 
         GameObject popup;
+        GameObject popupCanvas;
+        GameObject popupBlocker;   // 弹窗背后的遮罩：点击面板外任意处即关闭详情
         Image popupIcon;
         int popupIndex = -1;
 
@@ -455,6 +467,16 @@ namespace XiuXian.UI
                     + "\n" + TextTable.Format("ui.inv_stats", "攻击：+{0}　防御：+{1}　生命：+{2}",
                         e.baseBonus.attack.ToString("F0"), e.baseBonus.defense.ToString("F0"), e.baseBonus.maxHealth.ToString("F0"))
                     + "\n" + descText;
+
+                // 穿戴条件：详情面板直接显示需求等级/境界，并对照当前境界标注是否满足
+                var stats = UIManager.Instance != null ? UIManager.Instance.playerStats : null;
+                var profile = stats != null ? stats.profile : null;
+                bool canEquip = profile != null && e.CanEquip(profile);
+                string state = canEquip ? "（已满足）"
+                    : profile == null ? "（未满足）"
+                    : "（当前 Lv" + profile.level + " " + profile.realm.GetName() + "，未满足）";
+                descText += "\n穿戴需求：等级≥" + e.requiredLevel + "　境界≥"
+                    + e.requiredRealm.GetName() + state;
             }
             else if (string.IsNullOrEmpty(descText))
             {
@@ -487,24 +509,57 @@ namespace XiuXian.UI
                 popupIcon.enabled = sp != null;
             }
 
+            if (popupBlocker != null) popupBlocker.SetActive(true);
             popup.SetActive(true);
+        }
+
+        /// <summary>收起详情弹窗（连同背后遮罩）。</summary>
+        void ClosePopup()
+        {
+            if (popup != null) popup.SetActive(false);
+            if (popupBlocker != null) popupBlocker.SetActive(false);
         }
 
         void EnsurePopup()
         {
             if (popup != null) return;
-            Canvas canvas = null;
-            foreach (var c in FindObjectsOfType<Canvas>())
-                if (c.renderMode == RenderMode.ScreenSpaceOverlay) { canvas = c; break; }
-            if (canvas == null) return;
+
+            // 弹窗独立顶层 Canvas（sortingOrder 260，高于背包所在 PanelTopCanvas 250），
+            // 自带 GraphicRaycaster；否则点击会被下面的背包格子拦截，按钮点不动。
+            var cgo = new GameObject("ItemPopupCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            popupCanvas = cgo;
+            var cv = cgo.GetComponent<Canvas>();
+            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.sortingOrder = 260;
+            var sc = cgo.GetComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1280f, 720f);
+            sc.matchWidthOrHeight = 0.5f;
+
+            // 全屏遮罩（在弹窗之前创建，故绘制在弹窗之下）：点空白处关闭详情
+            popupBlocker = new GameObject("PopupBlocker", typeof(RectTransform));
+            popupBlocker.transform.SetParent(cgo.transform, false);
+            var brt = (RectTransform)popupBlocker.transform;
+            brt.anchorMin = Vector2.zero;
+            brt.anchorMax = Vector2.one;
+            brt.offsetMin = brt.offsetMax = Vector2.zero;
+            var bimg = popupBlocker.AddComponent<Image>();
+            bimg.color = new Color(0f, 0f, 0f, 0.25f);
+            bimg.raycastTarget = true;
+            var bbtn = popupBlocker.AddComponent<Button>();
+            bbtn.targetGraphic = bimg;
+            bbtn.transition = Selectable.Transition.None;
+            bbtn.onClick.AddListener(ClosePopup);
 
             popup = new GameObject("ItemPopup", typeof(RectTransform));
-            popup.transform.SetParent(canvas.transform, false);
+            popup.transform.SetParent(cgo.transform, false);
             var rt = (RectTransform)popup.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
             rt.sizeDelta = new Vector2(420f, 300f);
-            popup.AddComponent<Image>().color = XiuXian.Core.UITheme.C("ui.c033");
+            var popupBg = popup.AddComponent<Image>();
+            popupBg.color = XiuXian.Core.UITheme.C("ui.c033");
+            popupBg.raycastTarget = true;
 
             // 标题
             var title = MakeText(popup.transform, "TitleText", "", 20, Gold);
@@ -534,14 +589,16 @@ namespace XiuXian.UI
             drt.offsetMin = new Vector2(126f, 60f);
             drt.offsetMax = new Vector2(-16f, -44f);
             desc.alignment = TextAnchor.UpperLeft;
+            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+            desc.verticalOverflow = VerticalWrapMode.Truncate;
 
             // 四个按钮：使用/穿戴、分解、丢弃、关闭
             MakePopupBtn(popup.transform, "UseBtn", TextTable.Get("ui.inv_popup_use", "使用/穿戴"), new Vector2(95f, 34f), new Vector2(-165f, -110f), OnUseClicked);
             MakePopupBtn(popup.transform, "DecomposeBtn", TextTable.Get("ui.inv_popup_decomp", "分解"), new Vector2(95f, 34f), new Vector2(-55f, -110f), OnDecomposeClicked);
             MakePopupBtn(popup.transform, "DropBtn", TextTable.Get("ui.inv_popup_drop", "丢弃"), new Vector2(95f, 34f), new Vector2(55f, -110f), OnDropClicked);
-            MakePopupBtn(popup.transform, "CloseBtn", TextTable.Get("ui.inv_popup_close", "关闭"), new Vector2(95f, 34f), new Vector2(165f, -110f), () => popup.SetActive(false));
+            MakePopupBtn(popup.transform, "CloseBtn", TextTable.Get("ui.inv_popup_close", "关闭"), new Vector2(95f, 34f), new Vector2(165f, -110f), ClosePopup);
 
-            popup.SetActive(false);
+            ClosePopup();
         }
 
         void MakePopupBtn(Transform parent, string name, string label, Vector2 size, Vector2 pos, System.Action onClick)
@@ -574,7 +631,7 @@ namespace XiuXian.UI
                 ShowNotification(msg);
             else if (!string.IsNullOrEmpty(msg))
                 ShowNotification(msg);
-            popup.SetActive(false);
+            ClosePopup();
             Refresh();
         }
 
@@ -588,7 +645,7 @@ namespace XiuXian.UI
             string name = slot.itemData.itemName;
             inv.RemoveItemAt(popupIndex, 1);
             ShowNotification(XiuXian.Core.TextTable.Format("INV_Discard", "丢弃了 {0}", name));
-            popup.SetActive(false);
+            ClosePopup();
             Refresh();
         }
 
@@ -619,7 +676,7 @@ namespace XiuXian.UI
 
             ShowNotification(XiuXian.Core.TextTable.Format("INV_Dismantle", "分解完成：灵石x{0}{1}{2}", stone,
                 iron > 0 ? $" 铁矿x{iron}" : "", copper > 0 ? $" 铜矿x{copper}" : ""));
-            popup.SetActive(false);
+            ClosePopup();
             Refresh();
         }
 
@@ -673,8 +730,11 @@ namespace XiuXian.UI
             bool wasOpen = panel != null && panel.activeSelf;
             if (panel != null) Destroy(panel);
             if (popup != null) Destroy(popup);
+            if (popupCanvas != null) Destroy(popupCanvas);
             panel = null;
             popup = null;
+            popupCanvas = null;
+            popupBlocker = null;
             cells.Clear();
             built = false;
             BuildUI();

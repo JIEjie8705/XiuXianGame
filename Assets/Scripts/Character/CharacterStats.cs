@@ -82,6 +82,17 @@ namespace XiuXian.Character
         /// <summary>自身五行属性（被攻击时决定相克关系），由角色表/怪物工厂设置</summary>
         public XiuXian.Data.Element element = XiuXian.Data.Element.None;
 
+        /// <summary>无敌帧剩余时间（秒）：闪避冲刺期间挡住伤害，是闪避手感的核心。</summary>
+        float invulnTimer;
+        /// <summary>当前是否处于无敌帧。</summary>
+        public bool IsInvulnerable { get { return invulnTimer > 0f; } }
+
+        /// <summary>开启一段无敌帧（取最长，不叠加覆盖），时长来自 战斗表_Combat.csv。</summary>
+        public void SetInvulnerable(float seconds)
+        {
+            if (seconds > invulnTimer) invulnTimer = seconds;
+        }
+
         public void TakeDamage(float damage)
         {
             TakeDamage(damage, false);
@@ -100,6 +111,18 @@ namespace XiuXian.Character
         /// </summary>
         public void TakeDamage(float damage, bool isCritical, XiuXian.Data.Element attackElement)
         {
+            // 无敌帧（闪避冲刺中）：这一下完全挡掉，并给玩家一个「闪避」反馈
+            if (invulnTimer > 0f)
+            {
+                if (Application.isPlaying && CompareTag("Player"))
+                {
+                    Vector3 p = transform.position + Vector3.up * 2.1f;
+                    XiuXian.UI.FloatingTextManager.Spawn(p, "闪避", XiuXian.Core.UITheme.C("pal.gold_light"), 26f);
+                    XiuXian.Core.AudioSystem.Play("dodge");
+                }
+                return;
+            }
+
             // 五行相克：金克木木克土土克水水克火火克金
             float elemMul = XiuXian.Combat.ElementSystem.GetMultiplier(attackElement, element);
             // 减伤系数与伤害下限来自 战斗表_Combat.csv
@@ -425,6 +448,7 @@ namespace XiuXian.Character
         private void Update()
         {
             if (heartMirrorTimer > 0) heartMirrorTimer -= Time.deltaTime;
+            if (invulnTimer > 0) invulnTimer -= Time.deltaTime;
 
             // 受击闪白
             if (flashTimer > 0)

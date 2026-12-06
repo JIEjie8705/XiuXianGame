@@ -4,3 +4,7 @@ MAP002,野外,5,10,1,0,0.4,0.6,0.3,野狼,5,野狼王,无,灵木/铜矿,练级�
 MAP003,妖林,10,20,1,0,0.2,0.4,0.2,树妖,6,树妖长老,无,灵芝/桃木,妖兽出没,forest,150,6,0.30,0.45,0.22,90,25,70,-1,forest_ground.jpg,dirt.jpg,rock.jpg,forest_ground.jpg,12
 MAP004,寒潭,15,30,1,0,0.2,0.4,0.6,冰妖,8,冰蛟,无,寒铁,极寒之地,snow,160,7,0.85,0.90,0.95,25,30,30,1.5,snow_ground.jpg,rock.jpg,rock.jpg,snow_ground.jpg,18
 MAP005,熔岩,20,40,1,0,0.6,0.3,0.2,炎魔,10,炎魔,无,玄蛇鳞,炙热熔炉,volcano,150,8,0.60,0.25,0.12,10,40,10,0.5,lava_ground.jpg,rock.jpg,rock.jpg,lava_ground.jpg,12
+MAP006,幽冥地宫,25,50,1,0,0.16,0.16,0.20,阴兵,10,鬼王,无,幽冥珠/寒铁,阴风穿骨鬼气盘桓,grassland,140,5,0.22,0.22,0.28,10,35,20,-1,grass_ground.jpg,dirt.jpg,rock.jpg,grass_ground.jpg,14
+MAP007,万妖谷,30,60,1,0,0.30,0.36,0.20,妖兵,12,妖王·青狼,无,灵芝/玄蛇鳞,万妖聚集之地,forest,160,7,0.28,0.38,0.22,80,25,60,-1,forest_ground.jpg,dirt.jpg,rock.jpg,forest_ground.jpg,12
+MAP008,玄冰回廊,35,70,1,0,0.62,0.76,0.88,冰魄狼,10,冰蛟,无,寒铁/灵芝,极北冰脉寒气凝骨,snow,170,8,0.88,0.92,0.97,15,35,15,1.5,snow_ground.jpg,rock.jpg,rock.jpg,snow_ground.jpg,18
+MAP009,天火炼狱,40,80,1,0,0.55,0.24,0.14,炎魔,14,熔岩魔君,无,玄蛇鳞/幽冥珠,火海无涯寸草不生,volcano,160,9,0.55,0.22,0.10,8,45,8,0.6,lava_ground.jpg,rock.jpg,rock.jpg,lava_ground.jpg,12

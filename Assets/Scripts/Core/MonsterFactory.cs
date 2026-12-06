@@ -73,19 +73,30 @@ namespace XiuXian.Core
             }
             else
             {
-                // ---- 2. 退回胶囊占位 ----
-                root = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                root.name = monsterName;
-                root.transform.localScale = new Vector3(0.8f, 1.1f, 0.8f);
-                // Unity 胶囊原点在几何中心（原始高 2），直接摆在地面高度会让下半身陷进地里；
-                // 抬高半个身高（1 × 缩放 Y）让脚底正好落在地面上
-                root.transform.position = pos + Vector3.up * (1f * root.transform.localScale.y);
+                // ---- 2. 有外观表配置的，拼一个程序化人形（修士/妖兵/幽魂），比胶囊占位耐看 ----
+                root = XiuXian.World.ProceduralCharacter.Build(monsterName, targetH);
+                if (root != null)
+                {
+                    root.name = monsterName;
+                    root.transform.position = pos;
+                    Debug.Log($"[怪物工厂] {monsterName} 无 fbx，使用程序化外观（外观表_Appearance.csv）");
+                }
+                else
+                {
+                    // ---- 3. 都没配：退回胶囊占位 ----
+                    root = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    root.name = monsterName;
+                    root.transform.localScale = new Vector3(0.8f, 1.1f, 0.8f);
+                    // Unity 胶囊原点在几何中心（原始高 2），直接摆在地面高度会让下半身陷进地里；
+                    // 抬高半个身高（1 × 缩放 Y）让脚底正好落在地面上
+                    root.transform.position = pos + Vector3.up * (1f * root.transform.localScale.y);
 
-                var rend = root.GetComponent<Renderer>();
-                if (rend != null)
-                    rend.sharedMaterial = XiuXian.Core.RenderCache.Solid(fallbackColor);
-                if (!string.IsNullOrEmpty(modelPath))
-                    Debug.LogWarning($"[怪物工厂] {monsterName} 模型加载失败，用占位体: {modelPath}");
+                    var rend = root.GetComponent<Renderer>();
+                    if (rend != null)
+                        rend.sharedMaterial = XiuXian.Core.RenderCache.Solid(fallbackColor);
+                    if (!string.IsNullOrEmpty(modelPath))
+                        Debug.LogWarning($"[怪物工厂] {monsterName} 模型加载失败，用占位体: {modelPath}");
+                }
             }
 
             root.tag = "Monster";

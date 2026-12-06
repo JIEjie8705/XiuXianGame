@@ -27,6 +27,7 @@ MoveUp,前进,W,移动,PlayerController,按住向北移动
 MoveDown,后退,S,移动,PlayerController,按住向南移动
 MoveLeft,左移,A,移动,PlayerController,按住向西移动
 MoveRight,右移,D,移动,PlayerController,按住向东移动
+Dodge,闪避,LeftShift,移动,PlayerController,朝当前方向冲刺并获得短暂无敌（数值见战斗表）
 Skill1,技能1,1,技能,SkillManager,释放技能槽1
 Skill2,技能2,2,技能,SkillManager,释放技能槽2
 Skill3,技能3,3,技能,SkillManager,释放技能槽3
@@ -38,3 +39,4 @@ Skill8,技能8,8,技能,SkillManager,释放技能槽8
 Skill9,技能9,9,技能,SkillManager,释放技能槽9
 Skill0,技能0,0,技能,SkillManager,释放技能槽10（大招）
 PanelMail,邮箱,H,面板,MailPanel,打开/关闭邮箱（领取后台发放）
+PanelPet,灵兽,X,面板,PetPanel,打开/关闭灵兽袋

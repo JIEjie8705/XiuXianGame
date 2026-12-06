@@ -73,10 +73,11 @@ namespace XiuXian.Core
             return Path.Combine(Application.persistentDataPath, SlotFileName(baseName, slot));
         }
 
-        // 一个槽包含的四份文件
+        // 一个槽包含的五份文件（灵兽袋是独立小存档，和任务/副本一样跟槽走）
         public static readonly string[] SlotFiles =
         {
             "xiuxian_save.json", "quest_save.json", "dungeon_save.json", "achievement_save.json",
+            "pet_save.json",
         };
 
         public static void DeleteSlot(int slot)

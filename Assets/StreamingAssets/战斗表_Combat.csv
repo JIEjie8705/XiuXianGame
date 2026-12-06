@@ -18,3 +18,8 @@ wild_attack_range,野外怪攻击距离,2
 hitstop_normal,普通命中顿帧（秒）,0.028
 hitstop_player_hurt,玩家挨打顿帧（秒）,0.05
 hitstop_crit,暴击顿帧（秒）,0.075
+dodge_time,闪避冲刺时长（秒）,0.22
+dodge_speed,闪避冲刺速度,11
+dodge_cooldown,闪避冷却（秒）,0.9
+dodge_invuln,闪避无敌帧时长（秒）,0.30
+pet_max,灵兽袋上限（只）,6

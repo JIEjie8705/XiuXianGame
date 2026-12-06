@@ -87,10 +87,13 @@ namespace XiuXian.Character
             }
 
             // 4. 玩家本体以及子物体里除模型之外的所有渲染器全部关掉（胶囊体/贴图都在这里被隐藏）
+            //    但换装外观 EquipmentOverlay 必须留着，否则重载模型时穿着的衣服兵器会被一起隐藏
+            Transform overlay = root.Find(EquipmentVisuals.OverlayName);
             int hidden = 0;
             foreach (var r in playerRoot.GetComponentsInChildren<Renderer>(true))
             {
                 if (model != null && r.transform.IsChildOf(model.transform)) continue;
+                if (overlay != null && r.transform.IsChildOf(overlay)) continue;
                 if (r.enabled) { r.enabled = false; hidden++; }
             }
 

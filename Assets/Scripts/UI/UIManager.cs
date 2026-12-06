@@ -88,28 +88,36 @@ namespace XiuXian.UI
             // 动态创建通知文字，不用手动拖
             if (notificationText == null)
             {
-                var canvas = GetComponentInParent<Canvas>() ?? FindObjectOfType<Canvas>();
-                if (canvas != null)
-                {
-                    var notiGo = new GameObject("NotificationText", typeof(RectTransform));
-                    notiGo.transform.SetParent(canvas.transform, false);
-                    var notiRt = (RectTransform)notiGo.transform;
-                    notiRt.anchorMin = new Vector2(0.5f, 1f);
-                    notiRt.anchorMax = new Vector2(0.5f, 1f);
-                    notiRt.pivot = new Vector2(0.5f, 1f);
-                    notiRt.anchoredPosition = new Vector2(0, -80f);
-                    notiRt.sizeDelta = new Vector2(500f, 50f);
-                    var notiImg = notiGo.AddComponent<Image>();
-                    notiImg.color = XiuXian.Core.UITheme.C("ui.c055");
-                    var notiTxt = notiGo.AddComponent<Text>();
-                    notiTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                    notiTxt.fontSize = 18;
-                    notiTxt.alignment = TextAnchor.MiddleCenter;
-                    notiTxt.color = Color.white;
-                    notiTxt.text = "";
-                    notiGo.SetActive(false);
-                    notificationText = notiTxt;
-                }
+                // 通知挂在独立最顶层画布（270，高于背包 250 / 物品弹窗 260），
+                // 否则背包/弹窗打开时提示被不透明面板压住，玩家看不到失败原因。
+                var nCanvasGo = new GameObject("NotifyCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                var ncv = nCanvasGo.GetComponent<Canvas>();
+                ncv.renderMode = RenderMode.ScreenSpaceOverlay;
+                ncv.sortingOrder = 270;
+                var nsc = nCanvasGo.GetComponent<CanvasScaler>();
+                nsc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                nsc.referenceResolution = new Vector2(1280f, 720f);
+
+                var notiGo = new GameObject("NotificationText", typeof(RectTransform));
+                notiGo.transform.SetParent(ncv.transform, false);
+                var notiRt = (RectTransform)notiGo.transform;
+                notiRt.anchorMin = new Vector2(0.5f, 1f);
+                notiRt.anchorMax = new Vector2(0.5f, 1f);
+                notiRt.pivot = new Vector2(0.5f, 1f);
+                notiRt.anchoredPosition = new Vector2(0, -80f);
+                notiRt.sizeDelta = new Vector2(500f, 50f);
+                var notiImg = notiGo.AddComponent<Image>();
+                notiImg.color = XiuXian.Core.UITheme.C("ui.c055");
+                notiImg.raycastTarget = false;
+                var notiTxt = notiGo.AddComponent<Text>();
+                notiTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                notiTxt.fontSize = 18;
+                notiTxt.alignment = TextAnchor.MiddleCenter;
+                notiTxt.color = Color.white;
+                notiTxt.text = "";
+                notiTxt.raycastTarget = false;
+                notiGo.SetActive(false);
+                notificationText = notiTxt;
             }
 
             // 初始隐藏所有面板
@@ -1865,12 +1873,14 @@ namespace XiuXian.UI
         public bool IsAnyPanelOpen()
         {
             return (inventoryPanel != null && inventoryPanel.activeSelf)
+                || (InventoryPanel.Instance != null && InventoryPanel.Instance.IsOpen)
                 || (cultivationPanel != null && cultivationPanel.activeSelf)
                 || (equipmentPanel != null && equipmentPanel.activeSelf)
                 || (skillPanel != null && skillPanel.activeSelf)
                 || (shopPanel != null && shopPanel.activeSelf)
                 || (Quest.QuestSystem.Instance != null && Quest.QuestSystem.Instance.IsPanelOpen)
                 || (pausePanel != null && pausePanel.activeSelf)
+                || (XiuXian.Pet.PetPanel.Instance != null && XiuXian.Pet.PetPanel.Instance.IsOpen)
                 || (charPanel != null && charPanel.activeSelf);
         }
 
@@ -1905,7 +1915,10 @@ namespace XiuXian.UI
             }
             if (XiuXian.Core.KeyBindings.Down("Close"))
             {
-                if (pausePanel != null && pausePanel.activeSelf) ClosePause();
+                // 灵兽袋开着时，Esc 优先关灵兽袋，不弹暂停菜单
+                if (XiuXian.Pet.PetPanel.Instance != null && XiuXian.Pet.PetPanel.Instance.IsOpen)
+                    XiuXian.Pet.PetPanel.Instance.Close();
+                else if (pausePanel != null && pausePanel.activeSelf) ClosePause();
                 else OpenPause();
             }
             if (XiuXian.Core.KeyBindings.Down("PanelPause"))

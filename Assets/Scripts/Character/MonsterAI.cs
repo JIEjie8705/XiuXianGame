@@ -453,6 +453,11 @@ namespace XiuXian.Character
                     myStats != null ? myStats.profile.characterName : name, expReward, spiritStoneReward);
                 XiuXian.Core.AchievementSystem.Instance.OnKill(myStats != null ? myStats.profile.characterName : name);
                 XiuXian.Core.AchievementSystem.Instance.OnSpiritEarned(spiritStoneReward);
+
+                // 灵兽：给出战灵兽涨经验，并按灵兽表判定一次捕捉（表里没配这只兽就跳过）
+                string deadName = myStats != null ? myStats.profile.characterName : name;
+                XiuXian.Pet.PetManager.OnPlayerKill(deadName, expReward);
+                XiuXian.Pet.PetManager.TryCapture(deadName);
             }
 
             if (Application.isPlaying)

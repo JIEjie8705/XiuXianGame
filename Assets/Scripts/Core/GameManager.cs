@@ -130,6 +130,10 @@ namespace XiuXian.Core
             if (FindObjectOfType<XiuXian.UI.InventoryPanel>() == null)
                 gameObject.AddComponent<XiuXian.UI.InventoryPanel>();
 
+            // 灵兽袋面板（按X开关）
+            if (FindObjectOfType<XiuXian.Pet.PetPanel>() == null)
+                gameObject.AddComponent<XiuXian.Pet.PetPanel>();
+
             // 挂小地图
             if (FindObjectOfType<XiuXian.UI.Minimap>() == null)
                 gameObject.AddComponent<XiuXian.UI.Minimap>();

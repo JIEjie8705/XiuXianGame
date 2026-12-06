@@ -130,7 +130,7 @@ namespace XiuXian.Core
             labelGo.transform.localPosition = new Vector3(0f, Mathf.Max(1.5f, hy + 0.6f), 0f);
             var tm = labelGo.AddComponent<TextMesh>();
             tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            tm.text = row.label + "（模型占位）";
+            tm.text = row.label;
             tm.fontSize = 42;
             tm.characterSize = 0.07f;
             tm.anchor = TextAnchor.MiddleCenter;

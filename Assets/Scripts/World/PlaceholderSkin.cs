@@ -47,15 +47,17 @@ namespace XiuXian.World
                 StandeeArt.Stand(t.gameObject, "chuansongbei", 5.2f);
             }
 
-            // NPC（交互式）
+            // NPC（交互式）：已经有程序化 3D 身体的跳过，不然立牌会盖在模型身上
             foreach (var n in Object.FindObjectsOfType<XiuXian.NPC.NPCInteractable>())
             {
+                if (HasProcedural(n.gameObject)) continue;
                 string key = NpcKey(n.npcName);
                 if (key != null) StandeeArt.Stand(n.gameObject, key, 2.6f);
             }
             // 任务长老
             foreach (var e in Object.FindObjectsOfType<XiuXian.Npc.ElderNPC>())
             {
+                if (HasProcedural(e.gameObject)) continue;
                 // 优先用物体名（冰原长老/火地使者/云游长老），npcDisplayName 默认值都是“云游长老”会串图
                 string key = NpcKey(e.name);
                 if (key == null) key = NpcKey(e.npcDisplayName);
@@ -64,6 +66,7 @@ namespace XiuXian.World
             // 万宝楼商人（独立脚本，游戏物体名 Merchant_WanBaoLou）
             foreach (var m in Object.FindObjectsOfType<XiuXian.Shop.MerchantNPC>())
             {
+                if (HasProcedural(m.gameObject)) continue;
                 StandeeArt.Stand(m.gameObject, "npc_shangren", 2.6f);
             }
 
@@ -80,6 +83,11 @@ namespace XiuXian.World
                 else if (n.Contains("Forge") || n.Contains("器台"))
                     StandeeArt.Stand(go, "qitai", 1.9f);
             }
+        }
+
+        static bool HasProcedural(GameObject go)
+        {
+            return go != null && go.GetComponent<ProceduralModelTag>() != null;
         }
 
         static string GatherKey(GatheringNode n)

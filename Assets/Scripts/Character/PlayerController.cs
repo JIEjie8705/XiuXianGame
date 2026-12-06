@@ -53,6 +53,7 @@ namespace XiuXian.Character
             // 提前 return 是防止暂停中仍会排队点击寻路目标、把移动状态写乱。
             if (XiuXian.UI.UIManager.Instance != null && XiuXian.UI.UIManager.Instance.IsPaused) return;
 
+            TickDodgeTimers();
             HandleInput();
             HandleMovement();
             ApplyStanceLock();
@@ -109,6 +110,43 @@ namespace XiuXian.Character
         private Vector3 axisInput;
         private bool usingAxis;
 
+        // ============= 闪避（Shift 冲刺 + 无敌帧）=============
+        // 全部数值来自 战斗表_Combat.csv，改表重进 Play 生效
+        private float dodgeTimer;          // 冲刺剩余时间
+        private float dodgeCooldownTimer;  // 冷却剩余时间
+        private Vector3 dodgeDir;          // 冲刺方向
+
+        private void TickDodgeTimers()
+        {
+            if (dodgeTimer > 0f) dodgeTimer -= Time.deltaTime;
+            if (dodgeCooldownTimer > 0f) dodgeCooldownTimer -= Time.deltaTime;
+        }
+
+        /// <summary>触发闪避：朝当前移动方向（没按键时朝面朝方向）短距冲刺，并给一段无敌帧。</summary>
+        private void TryDodge()
+        {
+            if (dodgeTimer > 0f || dodgeCooldownTimer > 0f) return;
+
+            // 打坐入定时不能闪避（否则等于免费脱离）
+            var cult = GetComponent<XiuXian.Cultivation.CultivationSystem>();
+            if (cult != null && cult.isMeditating) return;
+
+            Vector3 dir = usingAxis ? axisInput : transform.forward;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.01f) dir = transform.forward;
+            dodgeDir = dir.normalized;
+
+            dodgeTimer = XiuXian.Core.CombatTable.Value("dodge_time", 0.22f);
+            dodgeCooldownTimer = XiuXian.Core.CombatTable.Value("dodge_cooldown", 0.9f);
+            stats.SetInvulnerable(XiuXian.Core.CombatTable.Value("dodge_invuln", 0.30f));
+
+            isMoving = true;
+            isTargetMove = false;   // 冲刺中中断点击寻路，结束由下一次输入决定
+            XiuXian.Core.AudioSystem.Play("dash");
+            XiuXian.UI.FloatingTextManager.Spawn(transform.position + Vector3.up * 2.0f, "闪避！",
+                XiuXian.Core.UITheme.C("pal.gold_light"), 24f);
+        }
+
         private void HandleInput()
         {
             // WASD 键盘移动（优先级高于点击移动）：按住期间持续前进，松开立即停止
@@ -125,6 +163,12 @@ namespace XiuXian.Character
             else if (isMoving && !isTargetMove)
             {
                 StopMoving(); // 键盘松开且不是点击寻路状态：立即停
+            }
+
+            // 闪避（默认 Left Shift，按键表 Dodge）：冲刺 + 无敌帧
+            if (XiuXian.Core.KeyBindings.Down("Dodge"))
+            {
+                TryDodge();
             }
 
             // 鼠标点击移动（键盘无输入、且指针不在 UI 上时才生效，
@@ -175,6 +219,14 @@ namespace XiuXian.Character
         private void HandleMovement()
         {
             if (!isMoving) return;
+
+            // 闪避冲刺优先：无视输入直接沿 dodgeDir 高速位移，期间无敌帧由 CharacterStats 挡伤害
+            if (dodgeTimer > 0f)
+            {
+                float dashSpeed = XiuXian.Core.CombatTable.Value("dodge_speed", 11f);
+                rb.velocity = new Vector3(dodgeDir.x * dashSpeed, rb.velocity.y, dodgeDir.z * dashSpeed);
+                return;
+            }
 
             // 打坐入定时不能走动（否则"边跑边涨修为"，打坐就没有代价了）
             var cult = GetComponent<XiuXian.Cultivation.CultivationSystem>();
